@@ -102,12 +102,10 @@ jobs:
           branch="${{ github.ref_name }}"
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin "$branch"
-            # Adopt the remote tree while keeping our new files, then rebuild the derived manifest.
-            # Every asset also has its own media/items/<id>.json, so concurrent runs never conflict.
-            git reset --quiet --soft "origin/$branch"
-            git checkout "origin/$branch" -- minimax-studio/media/items 2>/dev/null || true
+            # Tracked files follow the remote; untracked files written by this run survive.
+            git reset --quiet --hard "origin/$branch"
             python minimax-studio/scripts/minimax_generate.py --manifest-only
-            git add minimax-studio/media
+            git add -A minimax-studio/media
             if git diff --cached --quiet; then
               echo "nothing to commit"
               exit 0

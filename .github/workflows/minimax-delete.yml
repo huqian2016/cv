@@ -42,9 +42,9 @@ jobs:
           export ENTRY_ID="${{ inputs.entry_id }}"
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin "$branch"
-            git reset --quiet --soft "origin/$branch"
-            # adopt items pushed by concurrent runs; the delete below stays idempotent
-            git checkout "origin/$branch" -- minimax-studio/media/items 2>/dev/null || true
+            # Start from the exact remote tree so a stale checkout cannot resurrect deleted items,
+            # then re-apply this deletion (idempotent) and rebuild the manifest.
+            git reset --quiet --hard "origin/$branch"
             python minimax-studio/scripts/delete_entry.py
             git add -A minimax-studio/media
             if git diff --cached --quiet; then
