@@ -247,7 +247,7 @@ def build_manifest() -> None:
     items = []
     for path in sorted(items_dir.glob("*.json")):
         try:
-            items.append(json.loads(path.read_text(encoding="utf-8")))
+            items.append(json.loads(path.read_text(encoding="utf-8-sig")))
         except json.JSONDecodeError:
             print(f"skipping unreadable item file {path}", file=sys.stderr)
     items.sort(key=lambda entry: entry.get("created_at", ""), reverse=True)
