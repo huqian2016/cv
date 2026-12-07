@@ -22,8 +22,11 @@
 | `minimax-studio/index.html` `app.js` `style.css` | 静态前端（无框架、无 CDN，Pages 直接托管） |
 | `minimax-studio/media/manifest.json` | 由脚本从 `media/items/*.json` 重建的作品清单（前端画廊的数据源，勿手改） |
 | `minimax-studio/media/items/*.json` | 每条作品的元数据；一次生成只新增一个文件，并发提交不会冲突 |
-| `minimax-studio/scripts/minimax_generate.py` | 生成逻辑：调 MiniMax → 精确裁剪到目标尺寸 → 更新清单 |
+| `minimax-studio/scripts/minimax_generate.py` | 生成逻辑：调 MiniMax → 精确裁剪到目标尺寸 → 写入 items |
+| `minimax-studio/scripts/delete_entry.py` | 删除逻辑：移除 item JSON 与媒体文件，并重建清单 |
+| `minimax-studio/scripts/manifest_util.py` | 从 `media/items/*.json` 重建 `manifest.json` |
 | `.github/workflows/minimax-generate.yml` | 接收表单参数、运行脚本、把产物提交回仓库 |
+| `.github/workflows/minimax-delete.yml` | 接收删除请求（`entry_id`），删除文件并提交 |
 
 ## 安全模型（重要）
 
@@ -57,6 +60,9 @@ Pages 已从 `main` 根目录发布，`minimax-studio/` 会随仓库自动上线
 - 视频模型：`MiniMax-H3` / `MiniMax-H3-Highspeed` / `MiniMax-H3-Lite`，分辨率 `480P/768P/2K`，
   画幅 `16:9/4:3/1:1/9:16/3:4/21:9`，时长 4–15 s，可关音轨
 - 提交后实时显示 Actions 状态与日志链接，完成后作品出现在画廊
+- 作品卡片右下角有 **删除**：确认后触发 `Delete media` 工作流，从仓库移除该媒体文件与
+  `media/items/<id>.json`，并重建清单。删除用的是同一个 PAT（Actions: Read and write），
+  不需要再给它 `Contents` 权限
 
 ## 尺寸是怎么对齐的
 MiniMax 接口各有下限/上限（`image-01` 边长 512–2048；`MiniMax-H3-Image` 面积 655,360–20,000,000 px；

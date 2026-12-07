@@ -59,8 +59,9 @@ on:
 permissions:
   contents: write
 
+# Same group as minimax-delete.yml so deletions never race with a generation commit.
 concurrency:
-  group: generate-media
+  group: minimax-media
   cancel-in-progress: false
 
 jobs:

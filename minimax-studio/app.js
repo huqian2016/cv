@@ -14,7 +14,7 @@ const KEYS = {
 const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
 /* 部署位置：仓库 huqian2016/cv 的 minimax-studio/ 目录（Pages 从 main 根目录发布） */
 const SITE_DIR = 'minimax-studio';
-const DEFAULTS = { owner: 'huqian2016', repo: 'cv', branch: 'main', workflow: 'minimax-generate.yml' };
+const DEFAULTS = { owner: 'huqian2016', repo: 'cv', branch: 'main', workflow: 'minimax-generate.yml', deleteWorkflow: 'minimax-delete.yml' };
 const BASKETBALL_PROMPT =
   'Indoor basketball game with several players in action on a polished wooden court: ' +
   'one player drives to the basket with the ball while two defenders guard him, ' +
@@ -146,16 +146,16 @@ async function githubApi(path, { method = 'GET', body, token } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-async function dispatchWorkflow(cfg, inputs) {
+async function dispatchWorkflow(cfg, inputs, workflow = cfg.workflow) {
   await githubApi(
-    `/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${encodeURIComponent(cfg.workflow)}/dispatches`,
+    `/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`,
     { method: 'POST', body: { ref: cfg.branch, inputs }, token: cfg.token },
   );
 }
 
-async function findRun(cfg, sinceMs) {
+async function findRun(cfg, sinceMs, workflow = cfg.workflow) {
   const data = await githubApi(
-    `/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${encodeURIComponent(cfg.workflow)}/runs` +
+    `/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${encodeURIComponent(workflow)}/runs` +
       `?event=workflow_dispatch&per_page=30`,
     { token: cfg.token },
   );
@@ -245,6 +245,14 @@ function buildItem(cfg, item, fresh) {
     ? linksHtml.replace('</a>', `</a><a href="${escapeHtml(fallback)}" target="_blank" rel="noreferrer">原始文件</a>`)
     : linksHtml;
 
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'link-danger';
+  remove.textContent = '删除';
+  remove.title = '从仓库删除这条作品（会移除文件与清单条目）';
+  remove.addEventListener('click', () => deleteItem(item, remove));
+  links.append(remove);
+
   body.append(meta, prompt, links);
   card.append(media, body);
   return card;
@@ -266,6 +274,56 @@ async function refreshGallery(freshId) {
   const items = Array.isArray(manifest.items) ? manifest.items : [];
   renderGallery(cfg, items);
   return items;
+}
+
+async function waitForDeletion(cfg, id, startedAt) {
+  const deadline = Date.now() + 5 * 60 * 1000;
+  let run = null;
+  while (Date.now() < deadline) {
+    await sleep(4000);
+    const manifest = await fetchManifest(cfg);
+    if (!(manifest.items || []).some((entry) => entry.id === id)) return;
+    try {
+      if (!run || run.status !== 'completed') {
+        run = (await findRun(cfg, startedAt, DEFAULTS.deleteWorkflow)) || run;
+      }
+    } catch (error) {
+      /* transient API error, keep polling */
+    }
+    if (run && run.status === 'completed' && run.conclusion !== 'success') {
+      throw new Error(`删除任务失败（${run.conclusion}），详见 Actions 日志`);
+    }
+  }
+  throw new Error('删除超时（5 分钟），请到 Actions 页面确认');
+}
+
+async function deleteItem(item, button) {
+  const cfg = config();
+  if (!cfg.token) {
+    setStatus('<p>删除需要先填写 PAT（Actions: Read and write）。</p>', 'err');
+    return;
+  }
+  const label = item.kind === 'video' ? '视频' : '图片';
+  if (!confirm(`确定删除这条${label}作品？\n\n${item.file}\n\n会从仓库移除该文件与清单条目，无法撤销。`)) return;
+
+  button.disabled = true;
+  button.textContent = '删除中…';
+  const startedAt = Date.now();
+  try {
+    await dispatchWorkflow(
+      cfg,
+      { entry_id: item.id, request_id: `del-${Date.now()}` },
+      DEFAULTS.deleteWorkflow,
+    );
+    setStatus('<p>已提交删除任务，等待 Actions 完成…</p>', 'busy');
+    await waitForDeletion(cfg, item.id, startedAt);
+    setStatus(`<p>已删除 ${escapeHtml(item.file)}。</p>`, 'ok');
+    await refreshGallery();
+  } catch (error) {
+    setStatus(`<p>删除失败：${escapeHtml(error.message)}</p>`, 'err');
+    button.disabled = false;
+    button.textContent = '删除';
+  }
 }
 
 /* ------------------------------------------------------------------ submit */

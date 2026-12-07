@@ -1,0 +1,62 @@
+name: Delete media
+
+# Called by the Pages site (same fine-grained PAT as generation: Actions: Read and write).
+# Deleting keeps the PAT minimal: the actual file removal runs here with GITHUB_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      entry_id:
+        description: "Item id to delete (the id field of media/items/<id>.json)"
+        type: string
+        required: true
+      request_id:
+        description: "Client request id (optional, for logs)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+# Same group as generate.yml so deletions never race with a generation commit.
+concurrency:
+  group: minimax-media
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Delete entry and push
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="${{ github.ref_name }}"
+          export ENTRY_ID="${{ inputs.entry_id }}"
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin "$branch"
+            git reset --quiet --soft "origin/$branch"
+            # adopt items pushed by concurrent runs; the delete below stays idempotent
+            git checkout "origin/$branch" -- minimax-studio/media/items 2>/dev/null || true
+            python minimax-studio/scripts/delete_entry.py
+            git add -A minimax-studio/media
+            if git diff --cached --quiet; then
+              echo "nothing to commit (already deleted)"
+              exit 0
+            fi
+            git commit --quiet -m "chore(minimax-studio): delete $ENTRY_ID"
+            if git push --quiet origin "HEAD:$branch"; then
+              echo "deleted on attempt $attempt"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "push failed after 5 attempts" >&2
+          exit 1

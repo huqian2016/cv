@@ -31,6 +31,9 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from manifest_util import build_manifest
+
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR") or ROOT / "media")
 # China region by default; set MINIMAX_BASE_URL=https://api.minimax.io for the international one
@@ -241,24 +244,6 @@ def write_item(item: dict) -> None:
     )
 
 
-def build_manifest() -> None:
-    """Rebuild manifest.json from media/items/*.json (derived file, safe to regenerate)."""
-    items_dir = OUTPUT_DIR / "items"
-    items = []
-    for path in sorted(items_dir.glob("*.json")):
-        try:
-            items.append(json.loads(path.read_text(encoding="utf-8-sig")))
-        except json.JSONDecodeError:
-            print(f"skipping unreadable item file {path}", file=sys.stderr)
-    items.sort(key=lambda entry: entry.get("created_at", ""), reverse=True)
-    items = items[:200]
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUTPUT_DIR / "manifest.json").write_text(
-        json.dumps({"items": items}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    print(f"manifest.json rebuilt with {len(items)} item(s)", flush=True)
-
-
 def main() -> None:
     api_key = env("MINIMAX_API_KEY")
     if not api_key:
@@ -314,14 +299,14 @@ def main() -> None:
         raise GenerationError(f"kind must be image or video, got {kind!r}")
 
     write_item(item)
-    build_manifest()
+    build_manifest(OUTPUT_DIR)
     print(f"published docs/media/{filename} ({target_w}x{target_h}) for request {request_id}", flush=True)
     print(f"MEDIA_URL=media/{filename}")
 
 
 if __name__ == "__main__":
     if "--manifest-only" in sys.argv:
-        build_manifest()
+        build_manifest(OUTPUT_DIR)
         sys.exit(0)
     try:
         main()
