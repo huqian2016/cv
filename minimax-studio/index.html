@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniMax 生成工坊 · 篮球比赛</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap head-inner">
+      <div>
+        <h1>MiniMax 生成工坊</h1>
+        <p class="sub">填写参数与描述 → GitHub Actions 调用 MiniMax 生成 → 结果自动发布到 GitHub Pages</p>
+      </div>
+      <nav class="head-links">
+        <a id="repoLink" href="#" target="_blank" rel="noreferrer" hidden>仓库</a>
+        <a id="pagesLink" href="#" target="_blank" rel="noreferrer" hidden>这个页面</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <section class="card form-card">
+      <div class="card-head">
+        <h2>生成请求</h2>
+        <button id="presetBtn" class="ghost" type="button">填入篮球示例</button>
+      </div>
+
+      <form id="form">
+        <fieldset class="field">
+          <legend>类型</legend>
+          <div class="segmented">
+            <label><input type="radio" name="kind" value="image" checked><span>图片</span></label>
+            <label><input type="radio" name="kind" value="video"><span>视频</span></label>
+          </div>
+        </fieldset>
+
+        <label class="field">
+          <span>内容描述</span>
+          <textarea id="prompt" rows="5" required
+            placeholder="例如：多名球员的室内篮球比赛，一名球员快攻上篮，两名防守球员夹击…"></textarea>
+          <small id="promptHint">建议用英文描述，效果更稳定；图片最长 1500 字符（image-01）或 32000（H3-Image），视频最长 7000。</small>
+        </label>
+
+        <div class="grid2">
+          <label class="field">
+            <span>目标尺寸</span>
+            <select id="sizePreset">
+              <option value="384x256">384 × 256（3:2）</option>
+              <option value="1024x576">1024 × 576（16:9）</option>
+              <option value="1920x1080" selected>1920 × 1080（16:9）</option>
+              <option value="3840x2160">3840 × 2160（4K，16:9）</option>
+              <option value="1080x1920">1080 × 1920（9:16）</option>
+              <option value="custom">自定义…</option>
+            </select>
+          </label>
+          <div class="field" id="customSize" hidden>
+            <span>自定义宽高（px）</span>
+            <div class="inline">
+              <input id="customW" type="number" min="16" max="8192" value="1920" aria-label="宽度">
+              <span>×</span>
+              <input id="customH" type="number" min="16" max="8192" value="1080" aria-label="高度">
+            </div>
+          </div>
+        </div>
+
+        <div class="group" data-kind="image">
+          <label class="field">
+            <span>图片模型</span>
+            <select id="imageModel">
+              <option value="MiniMax-H3-Image" selected>MiniMax-H3-Image（支持到 4K）</option>
+              <option value="image-01">image-01（边长最大 2048）</option>
+            </select>
+          </label>
+          <p class="hint">目标尺寸会先换算成模型支持的尺寸再请求，最后按「等比铺满 + 居中裁剪」输出到目标尺寸，不会拉伸。</p>
+        </div>
+
+        <div class="group" data-kind="video">
+          <div class="grid3">
+            <label class="field">
+              <span>视频模型</span>
+              <select id="videoModel">
+                <option value="MiniMax-H3" selected>MiniMax-H3（支持 2K）</option>
+                <option value="MiniMax-H3-Highspeed">MiniMax-H3-Highspeed</option>
+                <option value="MiniMax-H3-Lite">MiniMax-H3-Lite（最省）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>分辨率</span>
+              <select id="videoResolution">
+                <option value="480P">480P</option>
+                <option value="768P" selected>768P</option>
+                <option value="2K">2K</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>画幅</span>
+              <select id="videoRatio">
+                <option value="16:9" selected>16:9</option>
+                <option value="4:3">4:3</option>
+                <option value="1:1">1:1</option>
+                <option value="9:16">9:16</option>
+                <option value="3:4">3:4</option>
+                <option value="21:9">21:9</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid3">
+            <label class="field">
+              <span>时长（秒）</span>
+              <input id="videoDuration" type="number" min="4" max="15" value="6">
+            </label>
+            <label class="field">
+              <span>音轨</span>
+              <select id="videoAudio">
+                <option value="on" selected>有声音</option>
+                <option value="off">静音</option>
+              </select>
+            </label>
+            <div></div>
+          </div>
+          <p class="hint" id="videoHint"></p>
+        </div>
+
+        <button id="submitBtn" type="submit" class="primary">提交生成</button>
+      </form>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <div class="card-head">
+          <h2>发布设置</h2>
+          <button id="clearToken" class="ghost" type="button">清除 Token</button>
+        </div>
+        <details id="settings" open>
+          <summary>仓库与访问令牌</summary>
+          <div class="grid2">
+            <label class="field"><span>Owner</span><input id="owner" placeholder="github 用户名" autocomplete="off"></label>
+            <label class="field"><span>Repository</span><input id="repo" placeholder="仓库名" autocomplete="off"></label>
+          </div>
+          <div class="grid2">
+            <label class="field"><span>分支</span><input id="branch" value="main" autocomplete="off"></label>
+            <label class="field"><span>工作流文件</span><input id="workflow" value="generate.yml" autocomplete="off"></label>
+          </div>
+          <label class="field">
+            <span>Fine-grained PAT</span>
+            <input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
+            <small>仅需该仓库的 <b>Actions: Read and write</b> 权限。只保存在本机 localStorage，不会提交到仓库。</small>
+          </label>
+        </details>
+        <div id="status" class="status" role="status" aria-live="polite">
+          <p class="muted">填写设置后提交。生成耗时：图片约 10–60 秒，视频约 1–8 分钟。</p>
+        </div>
+      </section>
+    </aside>
+
+    <section class="card gallery-card">
+      <div class="card-head">
+        <h2>已发布作品</h2>
+        <button id="refreshBtn" class="ghost" type="button">刷新</button>
+      </div>
+      <div id="gallery" class="gallery">
+        <p class="empty">还没有作品</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>前端只负责提交与展示；API Key 保存在 GitHub 仓库 Secrets（<code>MINIMAX_API_KEY</code>），由 Actions 调用 MiniMax。</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

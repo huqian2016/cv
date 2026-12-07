@@ -1,0 +1,104 @@
+name: Generate media
+
+# The Pages site starts this workflow through the GitHub REST API (fine-grained PAT
+# with "Actions: read and write"). The MiniMax key lives in repository secrets and
+# never reaches the browser.
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "Asset type"
+        type: choice
+        options: [image, video]
+        default: image
+        required: true
+      prompt:
+        description: "Content description"
+        type: string
+        required: true
+      target_size:
+        description: "Final publish size, WIDTHxHEIGHT"
+        type: string
+        default: "1920x1080"
+        required: true
+      image_model:
+        description: "Image model"
+        type: choice
+        options: [MiniMax-H3-Image, image-01]
+        default: MiniMax-H3-Image
+      video_model:
+        description: "Video model"
+        type: choice
+        options: [MiniMax-H3, MiniMax-H3-Highspeed, MiniMax-H3-Lite]
+        default: MiniMax-H3
+      video_resolution:
+        description: "Video resolution"
+        type: choice
+        options: [480P, 768P, 2K]
+        default: 768P
+      video_ratio:
+        description: "Video aspect ratio"
+        type: choice
+        options: ["16:9", "4:3", "1:1", "9:16", "3:4", "21:9"]
+        default: "16:9"
+      video_duration:
+        description: "Video duration in seconds (4-15)"
+        type: string
+        default: "6"
+      video_audio:
+        description: "Generate audio track"
+        type: choice
+        options: [on, off]
+        default: on
+      request_id:
+        description: "Client request id (optional, used to match the result)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-media
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --quiet pillow
+
+      - name: Generate and publish
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          MINIMAX_BASE_URL: ${{ vars.MINIMAX_BASE_URL }}
+          KIND: ${{ inputs.kind }}
+          PROMPT: ${{ inputs.prompt }}
+          TARGET_SIZE: ${{ inputs.target_size }}
+          IMAGE_MODEL: ${{ inputs.image_model }}
+          VIDEO_MODEL: ${{ inputs.video_model }}
+          VIDEO_RESOLUTION: ${{ inputs.video_resolution }}
+          VIDEO_RATIO: ${{ inputs.video_ratio }}
+          VIDEO_DURATION: ${{ inputs.video_duration }}
+          VIDEO_AUDIO: ${{ inputs.video_audio }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: python minimax-studio/scripts/minimax_generate.py
+
+      - name: Commit to the Pages branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add minimax-studio/media
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "feat(minimax-studio): ${{ inputs.kind }} from workflow dispatch"
+            git push
+          fi

@@ -1,0 +1,82 @@
+# MiniMax 生成工坊（minimax-studio）
+
+挂在 [huqian2016/cv](https://github.com/huqian2016/cv) 仓库下的静态网页：填写参数和内容描述，
+提交后由 **GitHub Actions** 调用 MiniMax 生成图片或视频，产物提交回仓库并自动发布到
+
+**<https://huqian2016.github.io/cv/minimax-studio/>**
+
+```
+浏览器表单 ──PAT(Actions:write)──▶ workflow_dispatch ──▶ scripts/minimax_generate.py
+                                                              │  MiniMax API（Key 在 Secrets）
+                                                              ▼
+                                            minimax-studio/media/*.png|*.mp4 + manifest.json
+                                                              │ git push
+                                                              ▼
+                        GitHub Pages（main 根目录，本仓库已有）自动发布
+```
+
+## 目录
+
+| 路径 | 作用 |
+| :-- | :-- |
+| `minimax-studio/index.html` `app.js` `style.css` | 静态前端（无框架、无 CDN，Pages 直接托管） |
+| `minimax-studio/media/manifest.json` | 已发布作品清单，前端画廊的数据源 |
+| `minimax-studio/scripts/minimax_generate.py` | 生成逻辑：调 MiniMax → 精确裁剪到目标尺寸 → 更新清单 |
+| `.github/workflows/minimax-generate.yml` | 接收表单参数、运行脚本、把产物提交回仓库 |
+
+## 安全模型（重要）
+
+- **API Key 不进浏览器**：`MINIMAX_API_KEY` 只存在于仓库 Secrets，Actions 里通过环境变量使用。
+- 前端只持有一个 **fine-grained PAT**，权限仅该仓库的 `Actions: Read and write`，保存在**你浏览器的 localStorage**，不会写进仓库。
+- 页面公开可访问，但没有 PAT 的人无法触发生成，也消耗不到你的 MiniMax 额度。
+- 页面不加载任何第三方脚本（无 CDN），避免 PAT 被外部代码读取。
+
+## 一次性配置
+
+1. **加 Secret**：`huqian2016/cv → Settings → Secrets and variables → Actions → New repository secret`
+   - Name：`MINIMAX_API_KEY`，Secret：你的 MiniMax Key
+   - 可选：同一页面的 `Variables` 加 `MINIMAX_BASE_URL`（默认 `https://api.minimaxi.com`；国际账号填 `https://api.minimax.io`）
+
+   > 注意：Secret 名称必须出现在仓库 **main** 分支的工作流文件里，否则添加时下拉列表里看不到。
+
+2. **建 PAT**：GitHub 个人 `Settings → Developer settings → Personal access tokens → Fine-grained tokens`
+   - Repository access：Only select repositories → `huqian2016/cv`
+   - Permissions → Repository permissions → **Actions: Read and write**
+
+3. 打开 <https://huqian2016.github.io/cv/minimax-studio/>，在「发布设置」里粘贴 PAT（Owner/Repository 已预填
+   `huqian2016` / `cv`），然后填参数提交。
+
+Pages 已从 `main` 根目录发布，`minimax-studio/` 会随仓库自动上线，无需额外配置。
+
+## 页面能做什么
+
+- 类型：图片 / 视频
+- 目标尺寸：`384x256`、`1024x576`、`1920x1080`、`3840x2160`（4K）、`1080x1920`，或自定义 `W×H`
+- 图片模型：`MiniMax-H3-Image`（可到 4K）、`image-01`（边长 ≤ 2048）
+- 视频模型：`MiniMax-H3` / `MiniMax-H3-Highspeed` / `MiniMax-H3-Lite`，分辨率 `480P/768P/2K`，
+  画幅 `16:9/4:3/1:1/9:16/3:4/21:9`，时长 4–15 s，可关音轨
+- 提交后实时显示 Actions 状态与日志链接，完成后作品出现在画廊
+
+## 尺寸是怎么对齐的
+
+MiniMax 接口各有下限/上限（`image-01` 边长 512–2048；`MiniMax-H3-Image` 面积 655,360–20,000,000 px；
+视频只有 480P/768P/2K 且没有 3:2），所以脚本先按目标比例挑一个**模型可接受**的生成尺寸，
+再用「等比铺满 + 居中裁剪」精确输出到目标尺寸 `W×H`，**从不拉伸变形**。
+
+## 本地直接跑生成脚本
+
+```powershell
+$env:MINIMAX_API_KEY = "sk-api-..."
+$env:KIND='image'; $env:PROMPT='Indoor basketball game with several players in action'
+$env:TARGET_SIZE='3840x2160'; $env:IMAGE_MODEL='MiniMax-H3-Image'
+python minimax-studio\scripts\minimax_generate.py
+```
+
+视频：`KIND=video`，再设 `VIDEO_MODEL=MiniMax-H3`、`VIDEO_RESOLUTION=2K`、`VIDEO_RATIO=16:9`、
+`VIDEO_DURATION=6`、`TARGET_SIZE=3840x2160`（需本机有 `ffmpeg`）。
+
+## 费用与限额提醒
+
+- 公开仓库的 Actions 分钟数免费。
+- 每次提交都会真实调用 MiniMax 并计费；视频按秒计费，建议先用 `MiniMax-H3-Lite` + `480P` 试跑。
+- 生成耗时：图片约 10–60 s，视频约 1–8 分钟；脚本内部视频轮询上限 45 分钟。

@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "selftest-video-384",
+      "kind": "video",
+      "prompt": "Indoor basketball game with several players in action on a polished wooden court: a player drives to the basket with the ball while two defenders guard him, teammates run into position, dynamic handheld sports camera movement, realistic live-action footage.",
+      "width": 384,
+      "height": 256,
+      "created_at": "2026-12-07T15:09:57+00:00",
+      "model": "MiniMax-H3-Lite",
+      "resolution": "480P",
+      "ratio": "4:3",
+      "duration": 4,
+      "audio": true,
+      "file": "video-20261207-150957-selftest.mp4"
+    },
+    {
+      "id": "selftest-image-4k",
+      "kind": "image",
+      "prompt": "Indoor basketball game with several players in action on a polished wooden court: a player drives to the basket while two defenders guard him, teammates run into position, blurred crowd in the stands, bright arena lighting, photorealistic sports photography.",
+      "width": 3840,
+      "height": 2160,
+      "created_at": "2026-12-07T15:06:53+00:00",
+      "model": "MiniMax-H3-Image",
+      "requested_size": "3840x2160",
+      "file": "image-20261207-150653-selftest.png"
+    }
+  ]
+}
