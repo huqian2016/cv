@@ -20,7 +20,8 @@
 | 路径 | 作用 |
 | :-- | :-- |
 | `minimax-studio/index.html` `app.js` `style.css` | 静态前端（无框架、无 CDN，Pages 直接托管） |
-| `minimax-studio/media/manifest.json` | 已发布作品清单，前端画廊的数据源 |
+| `minimax-studio/media/manifest.json` | 由脚本从 `media/items/*.json` 重建的作品清单（前端画廊的数据源，勿手改） |
+| `minimax-studio/media/items/*.json` | 每条作品的元数据；一次生成只新增一个文件，并发提交不会冲突 |
 | `minimax-studio/scripts/minimax_generate.py` | 生成逻辑：调 MiniMax → 精确裁剪到目标尺寸 → 更新清单 |
 | `.github/workflows/minimax-generate.yml` | 接收表单参数、运行脚本、把产物提交回仓库 |
 
@@ -58,10 +59,16 @@ Pages 已从 `main` 根目录发布，`minimax-studio/` 会随仓库自动上线
 - 提交后实时显示 Actions 状态与日志链接，完成后作品出现在画廊
 
 ## 尺寸是怎么对齐的
-
 MiniMax 接口各有下限/上限（`image-01` 边长 512–2048；`MiniMax-H3-Image` 面积 655,360–20,000,000 px；
 视频只有 480P/768P/2K 且没有 3:2），所以脚本先按目标比例挑一个**模型可接受**的生成尺寸，
 再用「等比铺满 + 居中裁剪」精确输出到目标尺寸 `W×H`，**从不拉伸变形**。
+
+## 同时提交多个任务
+
+每条作品会在 `media/items/` 下写一个独立 JSON，`manifest.json` 是**派生文件**，由脚本
+（`--manifest-only`）从 items 重建；提交步骤会先 `git fetch` + `reset --soft origin/<branch>`
+再重建清单并推送，失败自动重试 5 次。所以两个人/两个标签页同时点提交也不会出现
+`! [rejected] main -> main (fetch first)`。
 
 ## 本地直接跑生成脚本
 

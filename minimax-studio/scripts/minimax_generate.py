@@ -17,6 +17,7 @@ import base64
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -230,19 +231,32 @@ def fit_video(source: bytes, destination: Path, target_w: int, target_h: int) ->
         source_path.unlink(missing_ok=True)
 
 
-def update_manifest(item: dict) -> None:
-    manifest = OUTPUT_DIR / "manifest.json"
-    data = {"items": []}
-    if manifest.exists():
+def write_item(item: dict) -> None:
+    """One JSON file per asset: concurrent runs then never touch the same path."""
+    items_dir = OUTPUT_DIR / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", str(item["id"]))[:80] or uuid.uuid4().hex[:8]
+    (items_dir / f"{name}.json").write_text(
+        json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def build_manifest() -> None:
+    """Rebuild manifest.json from media/items/*.json (derived file, safe to regenerate)."""
+    items_dir = OUTPUT_DIR / "items"
+    items = []
+    for path in sorted(items_dir.glob("*.json")):
         try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
+            items.append(json.loads(path.read_text(encoding="utf-8")))
         except json.JSONDecodeError:
-            print("manifest.json unreadable, starting a new one", file=sys.stderr)
-    data.setdefault("items", [])
-    data["items"] = [i for i in data["items"] if i.get("id") != item["id"]]
-    data["items"].insert(0, item)
-    data["items"] = data["items"][:200]
-    manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"skipping unreadable item file {path}", file=sys.stderr)
+    items.sort(key=lambda entry: entry.get("created_at", ""), reverse=True)
+    items = items[:200]
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUTPUT_DIR / "manifest.json").write_text(
+        json.dumps({"items": items}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"manifest.json rebuilt with {len(items)} item(s)", flush=True)
 
 
 def main() -> None:
@@ -299,12 +313,16 @@ def main() -> None:
     else:
         raise GenerationError(f"kind must be image or video, got {kind!r}")
 
-    update_manifest(item)
+    write_item(item)
+    build_manifest()
     print(f"published docs/media/{filename} ({target_w}x{target_h}) for request {request_id}", flush=True)
     print(f"MEDIA_URL=media/{filename}")
 
 
 if __name__ == "__main__":
+    if "--manifest-only" in sys.argv:
+        build_manifest()
+        sys.exit(0)
     try:
         main()
     except GenerationError as error:

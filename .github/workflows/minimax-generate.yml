@@ -93,13 +93,30 @@ jobs:
         run: python minimax-studio/scripts/minimax_generate.py
 
       - name: Commit to the Pages branch
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add minimax-studio/media
-          if git diff --cached --quiet; then
-            echo "nothing to commit"
-          else
-            git commit -m "feat(minimax-studio): ${{ inputs.kind }} from workflow dispatch"
-            git push
-          fi
+          branch="${{ github.ref_name }}"
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin "$branch"
+            # Adopt the remote tree while keeping our new files, then rebuild the derived manifest.
+            # Every asset also has its own media/items/<id>.json, so concurrent runs never conflict.
+            git reset --quiet --soft "origin/$branch"
+            git checkout "origin/$branch" -- minimax-studio/media/items 2>/dev/null || true
+            python minimax-studio/scripts/minimax_generate.py --manifest-only
+            git add minimax-studio/media
+            if git diff --cached --quiet; then
+              echo "nothing to commit"
+              exit 0
+            fi
+            git commit --quiet -m "feat(minimax-studio): ${{ inputs.kind }} from workflow dispatch"
+            if git push --quiet origin "HEAD:$branch"; then
+              echo "pushed on attempt $attempt"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "push failed after 5 attempts" >&2
+          exit 1
