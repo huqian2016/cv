@@ -48,8 +48,9 @@ on:
       video_audio:
         description: "Generate audio track"
         type: choice
-        options: [on, off]
-        default: on
+        # quoted: YAML 1.1 parses bare on/off as booleans, which breaks the dispatch API
+        options: ["on", "off"]
+        default: "on"
       request_id:
         description: "Client request id (optional, used to match the result)"
         type: string
