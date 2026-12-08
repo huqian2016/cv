@@ -72,9 +72,13 @@ MiniMax 接口各有下限/上限（`image-01` 边长 512–2048；`MiniMax-H3-I
 ## 同时提交多个任务
 
 每条作品会在 `media/items/` 下写一个独立 JSON，`manifest.json` 是**派生文件**，由脚本
-（`--manifest-only`）从 items 重建；提交步骤会先 `git fetch` + `reset --soft origin/<branch>`
+（`--manifest-only`）从 items 重建；提交步骤会先 `git fetch` + `reset --hard origin/<branch>`
 再重建清单并推送，失败自动重试 5 次。所以两个人/两个标签页同时点提交也不会出现
 `! [rejected] main -> main (fetch first)`。
+
+前端读取清单时**优先用 GitHub contents API**（不走 CDN、永远是最新），失败才退回相对路径的
+`media/manifest.json`——否则 `raw.githubusercontent.com`/Pages 的缓存会让刚删除的作品继续显示、
+新作品迟迟不出现。
 
 ## 本地直接跑生成脚本
 

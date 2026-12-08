@@ -172,15 +172,24 @@ function rawMediaUrl(cfg, file) {
 }
 
 async function fetchManifest(cfg) {
+  // raw.githubusercontent.com (and Pages) cache aggressively, which makes deletes look
+  // pending and new items invisible; the contents API is always fresh, so try it first.
   const urls = [];
   if (cfg.owner && cfg.repo) {
-    urls.push(`https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch}/${SITE_DIR}/media/manifest.json?t=${Date.now()}`);
+    urls.push({
+      url: `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${SITE_DIR}/media/manifest.json?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,
+      headers: {
+        Accept: 'application/vnd.github.raw',
+        ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}),
+      },
+    });
   }
-  urls.push(`media/manifest.json?t=${Date.now()}`);
-  for (const url of urls) {
+  urls.push({ url: `media/manifest.json?t=${Date.now()}`, headers: {} });
+
+  for (const { url, headers } of urls) {
     try {
-      const response = await fetch(url, { cache: 'no-store' });
-      if (response.ok) return await response.json();
+      const response = await fetch(url, { cache: 'no-store', headers });
+      if (response.ok) return JSON.parse(await response.text());
     } catch (error) {
       /* try the next source */
     }
