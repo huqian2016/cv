@@ -12,17 +12,6 @@
       "file": "image-20261207-155722-7e080871.png"
     },
     {
-      "id": "verify-11d85428",
-      "kind": "image",
-      "prompt": "Indoor basketball game with several players in action, one player driving to the basket while two defenders guard him, bright arena lighting, photorealistic.",
-      "width": 384,
-      "height": 256,
-      "created_at": "2026-12-07T15:51:10+00:00",
-      "model": "image-01",
-      "requested_size": "512x512",
-      "file": "image-20261207-155110-verify-1.png"
-    },
-    {
       "id": "selftest-video-384",
       "kind": "video",
       "prompt": "Indoor basketball game with several players in action on a polished wooden court: a player drives to the basket with the ball while two defenders guard him, teammates run into position, dynamic handheld sports camera movement, realistic live-action footage.",
