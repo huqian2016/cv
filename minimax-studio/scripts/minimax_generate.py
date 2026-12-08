@@ -32,7 +32,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from manifest_util import build_manifest
+from manifest_util import adopt_manifest_entries, build_manifest, safe_item_name
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR") or ROOT / "media")
@@ -238,7 +238,7 @@ def write_item(item: dict) -> None:
     """One JSON file per asset: concurrent runs then never touch the same path."""
     items_dir = OUTPUT_DIR / "items"
     items_dir.mkdir(parents=True, exist_ok=True)
-    name = re.sub(r"[^A-Za-z0-9._-]+", "-", str(item["id"]))[:80] or uuid.uuid4().hex[:8]
+    name = safe_item_name(str(item["id"])) or uuid.uuid4().hex[:8]
     (items_dir / f"{name}.json").write_text(
         json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -306,6 +306,8 @@ def main() -> None:
 
 if __name__ == "__main__":
     if "--manifest-only" in sys.argv:
+        if "--adopt-missing" in sys.argv:
+            adopt_manifest_entries(OUTPUT_DIR)
         build_manifest(OUTPUT_DIR)
         sys.exit(0)
     try:

@@ -9,19 +9,14 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from manifest_util import build_manifest
+from manifest_util import adopt_manifest_entries, build_manifest, safe_item_name
 
 ROOT = Path(__file__).resolve().parent.parent
 MEDIA = Path(os.environ.get("OUTPUT_DIR") or ROOT / "media")
-
-
-def safe_name(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "-", value)[:80]
 
 
 def main() -> int:
@@ -30,7 +25,11 @@ def main() -> int:
         print("ENTRY_ID is empty", file=sys.stderr)
         return 2
 
-    item_path = MEDIA / "items" / f"{safe_name(entry_id)}.json"
+    # Legacy manifest entries have no item file yet; adopt them so rebuilding the manifest
+    # does not drop them (the entry being deleted is removed right below).
+    adopt_manifest_entries(MEDIA)
+
+    item_path = MEDIA / "items" / f"{safe_item_name(entry_id)}.json"
     if not item_path.exists():
         print(f"entry {entry_id} not found (already deleted?)")
         build_manifest(MEDIA)

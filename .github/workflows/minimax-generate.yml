@@ -104,7 +104,7 @@ jobs:
             git fetch --quiet origin "$branch"
             # Tracked files follow the remote; untracked files written by this run survive.
             git reset --quiet --hard "origin/$branch"
-            python minimax-studio/scripts/minimax_generate.py --manifest-only
+            python minimax-studio/scripts/minimax_generate.py --manifest-only --adopt-missing
             git add -A minimax-studio/media
             if git diff --cached --quiet; then
               echo "nothing to commit"
