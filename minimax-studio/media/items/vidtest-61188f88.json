@@ -1,0 +1,14 @@
+{
+  "id": "vidtest-61188f88",
+  "kind": "video",
+  "prompt": "包括许多观众的单杠体操比赛，运动员在单杠上完成动作",
+  "width": 1280,
+  "height": 720,
+  "created_at": "2026-12-08T00:41:54+00:00",
+  "model": "MiniMax-H3-Lite",
+  "resolution": "480P",
+  "ratio": "16:9",
+  "duration": 4,
+  "audio": true,
+  "file": "video-20261208-004154-vidtest-.mp4"
+}
