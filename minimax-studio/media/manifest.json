@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "ebd0e9ed-5c2e-4635-8b1a-bf20bf6fd1ab",
+      "kind": "image",
+      "prompt": "体操選手が跳馬で3回転2回ひねりの演技を決めて着地をする",
+      "width": 1920,
+      "height": 1080,
+      "created_at": "2026-12-08T02:34:55+00:00",
+      "model": "MiniMax-H3-Image",
+      "requested_size": "1920x1080",
+      "file": "image-20261208-023455-ebd0e9ed.png"
+    },
+    {
       "id": "e213e1ed-7d1e-46e8-9e09-f1095191a05a",
       "kind": "video",
       "prompt": "観客も多いフィギュアスケートのペアの試合",
