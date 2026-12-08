@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "e213e1ed-7d1e-46e8-9e09-f1095191a05a",
+      "kind": "video",
+      "prompt": "観客も多いフィギュアスケートのペアの試合",
+      "width": 1920,
+      "height": 1080,
+      "created_at": "2026-12-08T01:34:25+00:00",
+      "model": "MiniMax-H3",
+      "resolution": "768P",
+      "ratio": "16:9",
+      "duration": 6,
+      "audio": false,
+      "file": "video-20261208-013425-e213e1ed.mp4"
+    },
+    {
       "id": "765fc8be-2676-4fa3-838b-5a73f89c6f2a",
       "kind": "video",
       "prompt": "包括许多观众的单杠体操比赛",
