@@ -18,6 +18,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -210,15 +211,29 @@ def fit_image(raw: bytes, target_w: int, target_h: int) -> Image.Image:
         return ImageOps.fit(image.convert("RGB"), (target_w, target_h), Image.LANCZOS, centering=(0.5, 0.5))
 
 
-def fit_video(source: bytes, destination: Path, target_w: int, target_h: int) -> None:
+def ffmpeg_path() -> str | None:
+    """Locate ffmpeg: PATH/env first, then the static binary shipped by imageio-ffmpeg."""
+    exe = os.environ.get("FFMPEG_BINARY") or shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg  # optional dependency, bundles ffmpeg with libx264 + aac
+    except ImportError:
+        return None
+    try:
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def fit_video(source: bytes, destination: Path, target_w: int, target_h: int, ffmpeg_exe: str) -> None:
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as handle:
         handle.write(source)
         source_path = Path(handle.name)
     try:
         subprocess.run(
             [
-                "ffmpeg", "-y", "-loglevel", "error",
-                "-i", str(source_path),
+                ffmpeg_exe, "-y", "-loglevel", "error",                "-i", str(source_path),
                 "-vf",
                 f"scale={target_w}:{target_h}:force_original_aspect_ratio=increase:flags=lanczos,"
                 f"crop={target_w}:{target_h}",
@@ -276,6 +291,12 @@ def main() -> None:
         image.save(OUTPUT_DIR / filename, format="PNG", optimize=True)
         item.update({"model": model, **extra, "file": filename})
     elif kind == "video":
+        # Fail before calling MiniMax: a missing encoder used to waste a full paid generation.
+        ffmpeg_exe = ffmpeg_path()
+        if not ffmpeg_exe:
+            raise GenerationError(
+                "ffmpeg not found: install ffmpeg, or `pip install imageio-ffmpeg` / set FFMPEG_BINARY"
+            )
         model = env("VIDEO_MODEL", "MiniMax-H3")
         resolution = env("VIDEO_RESOLUTION", "768P")
         ratio = env("VIDEO_RATIO", "16:9")
@@ -283,7 +304,7 @@ def main() -> None:
         audio = env("VIDEO_AUDIO", "on").lower() not in ("off", "false", "0", "no")
         raw, extra = generate_video(api_key, prompt, model, resolution, ratio, duration, audio)
         filename = f"video-{stamp}-{token}.mp4"
-        fit_video(raw, OUTPUT_DIR / filename, target_w, target_h)
+        fit_video(raw, OUTPUT_DIR / filename, target_w, target_h, ffmpeg_exe)
         item.update(
             {
                 "model": model,
