@@ -14,6 +14,8 @@ const KEYS = {
 const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
 /* 部署位置：仓库 huqian2016/cv 的 minimax-studio/ 目录（Pages 从 main 根目录发布） */
 const SITE_DIR = 'minimax-studio';
+/* Bump BUILD together with the ?v= query in index.html after changing app.js/style.css. */
+const BUILD = '2026-12-08a';
 const DEFAULTS = { owner: 'huqian2016', repo: 'cv', branch: 'main', workflow: 'minimax-generate.yml', deleteWorkflow: 'minimax-delete.yml' };
 const BASKETBALL_PROMPT =
   'Indoor basketball game with several players in action on a polished wooden court: ' +
@@ -479,6 +481,8 @@ function syncKindUi() {
 
 function init() {
   loadSettings();
+  const buildEl = $('build');
+  if (buildEl) buildEl.textContent = BUILD;
   syncKindUi();
   syncSizeUi();
 

@@ -80,6 +80,14 @@ MiniMax 接口各有下限/上限（`image-01` 边长 512–2048；`MiniMax-H3-I
 `media/manifest.json`——否则 `raw.githubusercontent.com`/Pages 的缓存会让刚删除的作品继续显示、
 新作品迟迟不出现。
 
+## 更新页面后如何避免看到旧版本
+
+Pages 会给静态资源 `Cache-Control: max-age=600`，浏览器可能继续用旧 `app.js`。改完前端后：
+
+1. 改 `minimax-studio/index.html` 里的 `?v=YYYY-MM-DDx`（`style.css` 和 `app.js` 两处）
+2. 同步改 `minimax-studio/app.js` 顶部的 `BUILD` 常量
+3. 页面底部会显示版本号，对不上就 Ctrl+Shift+R 强刷
+
 ## 本地直接跑生成脚本
 
 ```powershell
