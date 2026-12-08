@@ -80,6 +80,13 @@ MiniMax 接口各有下限/上限（`image-01` 边长 512–2048；`MiniMax-H3-I
 `media/manifest.json`——否则 `raw.githubusercontent.com`/Pages 的缓存会让刚删除的作品继续显示、
 新作品迟迟不出现。
 
+## 语言与作者
+
+- 界面支持 **日本語（默认）/ English / 中文**，右上角切换；选择保存在本例的 `localStorage`（键 `bs.lang`），下次打开自动沿用
+- 也可用 URL 直接指定：`?lang=en`、`?lang=zh`、`?lang=ja`
+- 文案集中在 `minimax-studio/i18n.js`，新增语言只需加一份字典并在 `index.html` 的下拉里加一个选项
+- 作者：**胡騫**（页脚显示）
+
 ## 更新页面后如何避免看到旧版本
 
 Pages 会给静态资源 `Cache-Control: max-age=600`，浏览器可能继续用旧 `app.js`。改完前端后：
@@ -105,3 +112,7 @@ python minimax-studio\scripts\minimax_generate.py
 - 公开仓库的 Actions 分钟数免费。
 - 每次提交都会真实调用 MiniMax 并计费；视频按秒计费，建议先用 `MiniMax-H3-Lite` + `480P` 试跑。
 - 生成耗时：图片约 10–60 s，视频约 1–8 分钟；脚本内部视频轮询上限 45 分钟。
+
+---
+
+作者：胡騫

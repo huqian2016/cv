@@ -12,10 +12,14 @@ const KEYS = {
   token: 'bs.token',
 };
 const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
-/* 部署位置：仓库 huqian2016/cv 的 minimax-studio/ 目录（Pages 从 main 根目录发布） */
+/* Deployed under huqian2016/cv → minimax-studio/ (Pages publishes from the repo root). */
 const SITE_DIR = 'minimax-studio';
 /* Bump BUILD together with the ?v= query in index.html after changing app.js/style.css. */
-const BUILD = '2026-12-08a';
+const BUILD = '2026-12-08b';
+const LANG_KEY = 'bs.lang';
+const LANGS = ['ja', 'en', 'zh'];
+let LANG = 'ja';
+const t = (key, vars) => window.t(key, vars);
 const DEFAULTS = { owner: 'huqian2016', repo: 'cv', branch: 'main', workflow: 'minimax-generate.yml', deleteWorkflow: 'minimax-delete.yml' };
 const BASKETBALL_PROMPT =
   'Indoor basketball game with several players in action on a polished wooden court: ' +
@@ -122,9 +126,30 @@ function setStatus(html, kind) {
   el.innerHTML = html;
 }
 
+function applyLanguage(lang, { refresh = true } = {}) {
+  LANG = LANGS.includes(lang) ? lang : 'ja';
+  window.currentLang = LANG;
+  localStorage.setItem(LANG_KEY, LANG);
+  document.documentElement.lang = LANG;
+  document.title = t('meta.title');
+
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    const key = el.dataset.i18n;
+    el.textContent = key === 'footer.version' ? t(key, { build: BUILD }) : t(key);
+  }
+  for (const el of document.querySelectorAll('[data-i18n-ph]')) {
+    el.setAttribute('placeholder', t(el.dataset.i18nPh));
+  }
+
+  syncKindUi();
+  updateVideoConstraints();
+  updateVideoHint();
+  if (refresh) refreshGallery();
+}
+
 function elapsedText(startedAt) {
-  const seconds = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
-  return `${Math.floor(seconds / 60)} 分 ${String(seconds % 60).padStart(2, '0')} 秒`;
+  const total = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+  return t('msg.elapsed', { m: Math.floor(total / 60), s: String(total % 60).padStart(2, '0') });
 }
 
 /* ------------------------------------------------------------------ github */
@@ -236,7 +261,7 @@ function buildItem(cfg, item, fresh) {
   const meta = document.createElement('div');
   meta.className = 'meta';
   const chips = [
-    item.kind === 'video' ? '视频' : '图片',
+    item.kind === 'video' ? t('item.video') : t('item.image'),
     item.model,
     `${item.width}×${item.height}`,
     item.kind === 'video' && item.duration ? `${item.duration}s` : null,
@@ -250,17 +275,17 @@ function buildItem(cfg, item, fresh) {
   const links = document.createElement('div');
   links.className = 'links';
   const linksHtml =
-    `<a href="${escapeHtml(src)}" target="_blank" rel="noreferrer">打开</a>` +
-    `<a href="${escapeHtml(src)}" download>下载</a>`;
+    `<a href="${escapeHtml(src)}" target="_blank" rel="noreferrer">${escapeHtml(t('item.open'))}</a>` +
+    `<a href="${escapeHtml(src)}" download>${escapeHtml(t('item.download'))}</a>`;
   links.innerHTML = cfg.owner && cfg.repo
-    ? linksHtml.replace('</a>', `</a><a href="${escapeHtml(fallback)}" target="_blank" rel="noreferrer">原始文件</a>`)
+    ? linksHtml.replace('</a>', `</a><a href="${escapeHtml(fallback)}" target="_blank" rel="noreferrer">${escapeHtml(t('item.raw'))}</a>`)
     : linksHtml;
 
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'link-danger';
-  remove.textContent = '删除';
-  remove.title = '从仓库删除这条作品（会移除文件与清单条目）';
+  remove.textContent = t('item.delete');
+  remove.title = t('item.deleteTitle');
   remove.addEventListener('click', () => deleteItem(item, remove));
   links.append(remove);
 
@@ -273,7 +298,7 @@ function renderGallery(cfg, items) {
   const gallery = $('gallery');
   gallery.innerHTML = '';
   if (!items.length) {
-    gallery.innerHTML = '<p class="empty">还没有作品。提交第一个请求吧。</p>';
+    gallery.innerHTML = `<p class="empty">${escapeHtml(t('gallery.empty'))}</p>`;
     return;
   }
   for (const item of items) gallery.append(buildItem(cfg, item));
@@ -302,23 +327,23 @@ async function waitForDeletion(cfg, id, startedAt) {
       /* transient API error, keep polling */
     }
     if (run && run.status === 'completed' && run.conclusion !== 'success') {
-      throw new Error(`删除任务失败（${run.conclusion}），详见 Actions 日志`);
+      throw new Error(t('msg.deleteTaskFailed', { conclusion: run.conclusion }));
     }
   }
-  throw new Error('删除超时（5 分钟），请到 Actions 页面确认');
+  throw new Error(t('msg.deleteTimeout'));
 }
 
 async function deleteItem(item, button) {
   const cfg = config();
   if (!cfg.token) {
-    setStatus('<p>删除需要先填写 PAT（Actions: Read and write）。</p>', 'err');
+    setStatus(`<p>${escapeHtml(t('msg.needTokenDelete'))}</p>`, 'err');
     return;
   }
-  const label = item.kind === 'video' ? '视频' : '图片';
-  if (!confirm(`确定删除这条${label}作品？\n\n${item.file}\n\n会从仓库移除该文件与清单条目，无法撤销。`)) return;
+  const label = item.kind === 'video' ? t('item.video') : t('item.image');
+  if (!confirm(t('msg.confirmDelete', { kind: label, file: item.file }))) return;
 
   button.disabled = true;
-  button.textContent = '删除中…';
+  button.textContent = t('item.deleting');
   const startedAt = Date.now();
   try {
     await dispatchWorkflow(
@@ -326,14 +351,14 @@ async function deleteItem(item, button) {
       { entry_id: item.id, request_id: `del-${Date.now()}` },
       DEFAULTS.deleteWorkflow,
     );
-    setStatus('<p>已提交删除任务，等待 Actions 完成…</p>', 'busy');
+    setStatus(`<p>${escapeHtml(t('msg.deleteSubmitted'))}</p>`, 'busy');
     await waitForDeletion(cfg, item.id, startedAt);
-    setStatus(`<p>已删除 ${escapeHtml(item.file)}。</p>`, 'ok');
+    setStatus(`<p>${escapeHtml(t('msg.deleted', { file: item.file }))}</p>`, 'ok');
     await refreshGallery();
   } catch (error) {
-    setStatus(`<p>删除失败：${escapeHtml(error.message)}</p>`, 'err');
+    setStatus(`<p>${escapeHtml(t('msg.deleteFailed', { error: error.message }))}</p>`, 'err');
     button.disabled = false;
-    button.textContent = '删除';
+    button.textContent = t('item.delete');
   }
 }
 
@@ -370,22 +395,26 @@ async function watch(cfg, startedAt, requestId) {
     }
 
     if (run) {
-      const state = run.status === 'completed' ? `已结束（${run.conclusion}）` : run.status;
+      const state = run.status === 'completed'
+        ? t('msg.finished', { conclusion: run.conclusion })
+        : run.status;
       setStatus(
-        `<p>GitHub Actions：${escapeHtml(state)} · 已等待 ${elapsedText(startedAt)}</p>` +
-          `<p><a href="${escapeHtml(run.html_url)}" target="_blank" rel="noreferrer">查看运行日志</a></p>`,
+        `<p>${escapeHtml(t('msg.actions', { state, elapsed: elapsedText(startedAt) }))}</p>` +
+          `<p><a href="${escapeHtml(run.html_url)}" target="_blank" rel="noreferrer">${escapeHtml(t('msg.viewLogs'))}</a></p>`,
         'busy',
       );
     } else {
-      setStatus(`<p>已提交，等待 Actions 启动… · 已等待 ${elapsedText(startedAt)}</p>`, 'busy');
+      setStatus(`<p>${escapeHtml(t('msg.waitingStart', { elapsed: elapsedText(startedAt) }))}</p>`, 'busy');
     }
 
     const manifest = await fetchManifest(cfg);
     const item = (manifest.items || []).find((entry) => entry.id === requestId);
     if (item) {
       setStatus(
-        `<p>生成完成：${escapeHtml(item.model)} ${item.width}×${item.height} · 用时 ${elapsedText(startedAt)}</p>` +
-          `<p><a href="media/${escapeHtml(item.file)}" target="_blank" rel="noreferrer">打开作品</a></p>`,
+        `<p>${escapeHtml(t('msg.generated', {
+          model: item.model, w: item.width, h: item.height, elapsed: elapsedText(startedAt),
+        }))}</p>` +
+          `<p><a href="media/${escapeHtml(item.file)}" target="_blank" rel="noreferrer">${escapeHtml(t('msg.openWork'))}</a></p>`,
         'ok',
       );
       await refreshGallery(requestId);
@@ -394,15 +423,15 @@ async function watch(cfg, startedAt, requestId) {
 
     if (run && run.status === 'completed' && run.conclusion !== 'success') {
       setStatus(
-        `<p>生成失败（${escapeHtml(run.conclusion)}），常见原因：MINIMAX_API_KEY 未配置、额度不足、提示词被内容安全拦截。</p>` +
-          `<p><a href="${escapeHtml(run.html_url)}" target="_blank" rel="noreferrer">查看运行日志</a></p>`,
+        `<p>${escapeHtml(t('msg.genFailed', { conclusion: run.conclusion }))}</p>` +
+          `<p><a href="${escapeHtml(run.html_url)}" target="_blank" rel="noreferrer">${escapeHtml(t('msg.viewLogs'))}</a></p>`,
         'err',
       );
       return;
     }
   }
 
-  setStatus('<p>等待超时（40 分钟）。请到 Actions 页面确认任务状态。</p>', 'err');
+  setStatus(`<p>${escapeHtml(t('msg.timeout40'))}</p>`, 'err');
 }
 
 async function onSubmit(event) {
@@ -410,14 +439,14 @@ async function onSubmit(event) {
   if (polling) return;
 
   const cfg = config();
-  if (!cfg.owner || !cfg.repo) return setStatus('<p>请先填写 Owner / Repository。</p>', 'err');
-  if (!cfg.token) return setStatus('<p>请先填写 Fine-grained PAT（Actions: Read and write）。</p>', 'err');
+  if (!cfg.owner || !cfg.repo) return setStatus(`<p>${escapeHtml(t('msg.needOwner'))}</p>`, 'err');
+  if (!cfg.token) return setStatus(`<p>${escapeHtml(t('msg.needToken'))}</p>`, 'err');
 
   const prompt = $('prompt').value.trim();
-  if (!prompt) return setStatus('<p>请填写内容描述。</p>', 'err');
+  if (!prompt) return setStatus(`<p>${escapeHtml(t('msg.needPrompt'))}</p>`, 'err');
 
   const [width, height] = targetSize();
-  if (!(width >= 16 && height >= 16)) return setStatus('<p>目标尺寸无效。</p>', 'err');
+  if (!(width >= 16 && height >= 16)) return setStatus(`<p>${escapeHtml(t('msg.badSize'))}</p>`, 'err');
 
   const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const startedAt = Date.now();
@@ -425,18 +454,18 @@ async function onSubmit(event) {
   saveSettings();
   polling = true;
   $('submitBtn').disabled = true;
-  $('submitBtn').textContent = '生成中…';
-  setStatus('<p>正在提交到 GitHub Actions…</p>', 'busy');
+  $('submitBtn').textContent = t('form.submitting');
+  setStatus(`<p>${escapeHtml(t('msg.submitting'))}</p>`, 'busy');
 
   try {
     await dispatchWorkflow(cfg, collectInputs(requestId));
     await watch(cfg, startedAt, requestId);
   } catch (error) {
-    setStatus(`<p>提交失败：${escapeHtml(error.message)}</p>`, 'err');
+    setStatus(`<p>${escapeHtml(t('msg.submitFailed', { error: error.message }))}</p>`, 'err');
   } finally {
     polling = false;
     $('submitBtn').disabled = false;
-    $('submitBtn').textContent = '提交生成';
+    $('submitBtn').textContent = t('form.submit');
   }
 }
 
@@ -459,14 +488,19 @@ function updateVideoConstraints() {
   const option = [...$('videoResolution').options].find((o) => o.value === '2K');
   const allowed = model === 'MiniMax-H3';
   option.disabled = !allowed;
-  option.textContent = allowed ? '2K' : '2K（仅 H3）';
-  // 2K 只有 MiniMax-H3 支持，模型不支持时降级分辨率而不是强行改模型
+  option.textContent = allowed ? '2K' : t('form.res2kOnly');
+  // Only MiniMax-H3 supports 2K; downgrade the resolution instead of changing the user's model.
   if (!allowed && $('videoResolution').value === '2K') $('videoResolution').value = '768P';
 }
 
 function updateVideoHint() {
   const [width, height] = targetSize();
-  $('videoHint').textContent = `将按 ${$('videoResolution').value} / ${$('videoRatio').value} 生成，再等比裁剪到 ${width}×${height}。`;
+  $('videoHint').textContent = t('form.videoHint', {
+    res: $('videoResolution').value,
+    ratio: $('videoRatio').value,
+    w: width,
+    h: height,
+  });
 }
 
 function syncKindUi() {
@@ -476,13 +510,18 @@ function syncKindUi() {
   }
   const limit = kind === 'image' && $('imageModel').value === 'image-01' ? 1500 : 7000;
   $('prompt').maxLength = limit;
-  $('promptHint').textContent = `建议用英文描述，效果更稳定；当前上限 ${limit} 字符。`;
+  $('promptHint').textContent = t('form.prompt.hint', { limit });
 }
 
 function init() {
   loadSettings();
-  const buildEl = $('build');
-  if (buildEl) buildEl.textContent = BUILD;
+  const urlLang = new URLSearchParams(location.search).get('lang');
+  const storedLang = localStorage.getItem(LANG_KEY);
+  const initialLang = LANGS.includes(urlLang) ? urlLang : (LANGS.includes(storedLang) ? storedLang : 'ja');
+  $('lang').value = initialLang;
+  $('lang').addEventListener('change', (event) => applyLanguage(event.target.value));
+  applyLanguage(initialLang, { refresh: false });
+
   syncKindUi();
   syncSizeUi();
 
@@ -506,7 +545,7 @@ function init() {
   $('clearToken').addEventListener('click', () => {
     localStorage.removeItem(KEYS.token);
     $('token').value = '';
-    setStatus('<p>已清除本机保存的 Token。</p>');
+    setStatus(`<p>${escapeHtml(t('msg.tokenCleared'))}</p>`);
   });
   $('presetBtn').addEventListener('click', () => {
     $('prompt').value = BASKETBALL_PROMPT;
