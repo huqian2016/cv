@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "786acd26-ebd4-4005-b3f0-28741b245c6c",
+      "kind": "video",
+      "prompt": "空港をバックに、地面すれすれでホバリングして360度回転する小さい民間ヘリコプター。ヘリコプター全体の左右の長さ(先頭から尻尾まで)が小さくて画面全体の左右の長さの10%くらい。\n・飛行機は出してはいけません\n・ヘリコプターの後ろは空ではなく建物になっている事",
+      "width": 1920,
+      "height": 1080,
+      "created_at": "2026-12-09T06:41:34+00:00",
+      "model": "MiniMax-H3",
+      "resolution": "768P",
+      "ratio": "16:9",
+      "duration": 6,
+      "audio": false,
+      "file": "video-20261209-064134-786acd26.mp4"
+    },
+    {
       "id": "heli-451cb122",
       "kind": "video",
       "prompt": "A civilian light helicopter (white and blue livery) lifting off from a helipad on an airport apron, seen from the side at eye level. The background is completely filled with airport terminal buildings, hangars and a control tower - no sky visible behind the aircraft. The helicopter is small in frame, its fuselage spans about one fifth of the image width, with generous space around it. Dust and heat haze swirl under the rotor wash, a slow smooth vertical climb, stable camera, realistic live-action footage, daylight.",
