@@ -42,20 +42,6 @@
       "file": "image-20261209-083511-63c10d59.png"
     },
     {
-      "id": "6da98ec7-d6ef-4e6c-bc29-361e48fc3c91",
-      "kind": "video",
-      "prompt": "小型民用直升飞机飞离地面。飞机在画面中央，整个飞机只显示在画面中间的约1/4位置。背景为机场建筑物。除了这架直升机，没有其他飞机在画面中。",
-      "width": 1920,
-      "height": 1080,
-      "created_at": "2026-12-09T06:58:46+00:00",
-      "model": "MiniMax-H3-Lite",
-      "resolution": "768P",
-      "ratio": "16:9",
-      "duration": 6,
-      "audio": false,
-      "file": "video-20261209-065846-6da98ec7.mp4"
-    },
-    {
       "id": "heli3-6a223020",
       "kind": "video",
       "prompt": "Very wide, distant telephoto shot. A white and blue civil helicopter is a SMALL distant object, its body no wider than 20 percent of the image width, placed in the lower middle of the frame and surrounded by lots of empty concrete apron. Airport terminal buildings, glass facades, hangars and a control tower fill the entire background behind it; no open sky is visible. The helicopter lifts off slowly and vertically, rotor wash dust drifting on the ground, static camera, realistic live-action footage, daytime.",
