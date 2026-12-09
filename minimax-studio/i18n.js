@@ -37,6 +37,10 @@ window.I18N = {
     'form.audio.on': 'あり',
     'form.audio.off': 'なし',
     'form.videoHint': '{res} / {ratio} で生成し、{w}×{h} にクロップします。',
+    'form.firstFrame': '最初のフレーム（任意・URL）',
+    'form.firstFrame.ph': 'https://…/image.png',
+    'form.firstFrame.hint': '指定すると「画像から動画」で生成し、構図を固定できます。ギャラリーの画像カードの「最初のフレームに使う」からも設定できます。',
+    'form.videoHintI2v': '最初のフレームをもとに {res} で生成し、{w}×{h} にクロップします（比率は画像に追従）。',
     'form.res2kOnly': '2K（H3 のみ）',
     'form.submit': '生成する',
     'form.submitting': '生成中…',
@@ -68,6 +72,8 @@ window.I18N = {
     'item.delete': '削除',
     'item.deleteTitle': 'この作品をリポジトリから削除します（ファイルとマニフェスト項目を削除）',
     'item.deleting': '削除中…',
+    'item.useAsFirstFrame': '最初のフレームに使う',
+    'item.useAsFirstFrameTitle': 'この画像を最初のフレームにして動画を生成します',
 
     'msg.needOwner': 'Owner / Repository を入力してください。',
     'msg.needToken': 'Fine-grained PAT（Actions: Read and write）を入力してください。',
@@ -92,6 +98,8 @@ window.I18N = {
     'msg.deleteFailed': '削除に失敗しました：{error}',
     'msg.deleteTaskFailed': '削除タスクが失敗しました（{conclusion}）。Actions のログを確認してください。',
     'msg.deleteTimeout': '削除がタイムアウトしました（5 分）。Actions ページで確認してください。',
+    'msg.firstFrameSet': '{file} を最初のフレームに設定しました。',
+    'msg.badFirstFrame': '最初のフレームは http(s) の URL を指定してください。',
   },
 
   en: {
@@ -129,6 +137,10 @@ window.I18N = {
     'form.audio.on': 'On',
     'form.audio.off': 'Off',
     'form.videoHint': 'Generates at {res} / {ratio}, then crops to {w}×{h}.',
+    'form.firstFrame': 'First frame (optional URL)',
+    'form.firstFrame.ph': 'https://…/image.png',
+    'form.firstFrame.hint': 'When set, the video is generated from this image so the composition is fixed. You can also use "Use as first frame" on a gallery image.',
+    'form.videoHintI2v': 'Generates from the first frame at {res}, then crops to {w}×{h} (aspect follows the image).',
     'form.res2kOnly': '2K (H3 only)',
     'form.submit': 'Generate',
     'form.submitting': 'Generating…',
@@ -160,6 +172,8 @@ window.I18N = {
     'item.delete': 'Delete',
     'item.deleteTitle': 'Remove this work from the repository (deletes the file and manifest entry)',
     'item.deleting': 'Deleting…',
+    'item.useAsFirstFrame': 'Use as first frame',
+    'item.useAsFirstFrameTitle': 'Generate a video starting from this image',
 
     'msg.needOwner': 'Please fill in Owner / Repository.',
     'msg.needToken': 'Please fill in the fine-grained PAT (Actions: Read and write).',
@@ -184,6 +198,8 @@ window.I18N = {
     'msg.deleteFailed': 'Delete failed: {error}',
     'msg.deleteTaskFailed': 'Delete task failed ({conclusion}). See the Actions log.',
     'msg.deleteTimeout': 'Delete timed out (5 min). Check the Actions page.',
+    'msg.firstFrameSet': 'Set {file} as the first frame.',
+    'msg.badFirstFrame': 'The first frame must be an http(s) URL.',
   },
 
   zh: {
@@ -221,6 +237,10 @@ window.I18N = {
     'form.audio.on': '有声音',
     'form.audio.off': '静音',
     'form.videoHint': '将按 {res} / {ratio} 生成，再等比裁剪到 {w}×{h}。',
+    'form.firstFrame': '首帧图片（可选，URL）',
+    'form.firstFrame.ph': 'https://…/image.png',
+    'form.firstFrame.hint': '填入后将以「图生视频」方式生成，构图由首帧决定。也可以点画廊图片卡片上的「用作首帧」。',
+    'form.videoHintI2v': '将以首帧为准按 {res} 生成，再裁剪到 {w}×{h}（比例跟随图片）。',
     'form.res2kOnly': '2K（仅 H3）',
     'form.submit': '提交生成',
     'form.submitting': '生成中…',
@@ -252,6 +272,8 @@ window.I18N = {
     'item.delete': '删除',
     'item.deleteTitle': '从仓库删除这条作品（会移除文件与清单条目）',
     'item.deleting': '删除中…',
+    'item.useAsFirstFrame': '用作首帧',
+    'item.useAsFirstFrameTitle': '以这张图作为首帧生成视频',
 
     'msg.needOwner': '请先填写 Owner / Repository。',
     'msg.needToken': '请先填写 Fine-grained PAT（Actions: Read and write）。',
@@ -276,6 +298,8 @@ window.I18N = {
     'msg.deleteFailed': '删除失败：{error}',
     'msg.deleteTaskFailed': '删除任务失败（{conclusion}），详见 Actions 日志。',
     'msg.deleteTimeout': '删除超时（5 分钟），请到 Actions 页面确认。',
+    'msg.firstFrameSet': '已把 {file} 设为首帧。',
+    'msg.badFirstFrame': '首帧必须是 http(s) 图片地址。',
   },
 };
 

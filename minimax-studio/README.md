@@ -26,6 +26,7 @@
 | `minimax-studio/scripts/delete_entry.py` | 删除逻辑：移除 item JSON 与媒体文件，并重建清单 |
 | `minimax-studio/scripts/manifest_util.py` | 从 `media/items/*.json` 重建 `manifest.json` |
 | `.github/workflows/minimax-generate.yml` | 接收表单参数、运行脚本、把产物提交回仓库 |
+| `.github/workflows/minimax-video-from-image.yml` | 图生视频（首帧锁定构图） |
 | `.github/workflows/minimax-delete.yml` | 接收删除请求（`entry_id`），删除文件并提交 |
 
 ## 安全模型（重要）
@@ -60,6 +61,9 @@ Pages 已从 `main` 根目录发布，`minimax-studio/` 会随仓库自动上线
 - 视频模型：`MiniMax-H3` / `MiniMax-H3-Highspeed` / `MiniMax-H3-Lite`，分辨率 `480P/768P/2K`，
   画幅 `16:9/4:3/1:1/9:16/3:4/21:9`，时长 4–15 s，可关音轨
 - 提交后实时显示 Actions 状态与日志链接，完成后作品出现在画廊
+- **图生视频（首帧）**：视频表单里的「首帧图片」既可粘贴公开图片 URL，也可在画廊的任何**图片**卡片上点
+  「用作首帧」——会自动切到视频模式并填入该图的 raw URL。此时提交走 `minimax-video-from-image.yml`，
+  构图（主体大小、背景）由首帧锁定，比例跟随图片（API 侧 `ratio=adaptive`），最后仍按目标尺寸裁剪
 - 作品卡片右下角有 **删除**：确认后触发 `Delete media` 工作流，从仓库移除该媒体文件与
   `media/items/<id>.json`，并重建清单。删除用的是同一个 PAT（Actions: Read and write），
   不需要再给它 `Contents` 权限

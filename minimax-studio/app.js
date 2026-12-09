@@ -15,12 +15,12 @@ const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
 /* Deployed under huqian2016/cv → minimax-studio/ (Pages publishes from the repo root). */
 const SITE_DIR = 'minimax-studio';
 /* Bump BUILD together with the ?v= query in index.html after changing app.js/style.css. */
-const BUILD = '2026-12-08b';
+const BUILD = '2026-12-09a';
 const LANG_KEY = 'bs.lang';
 const LANGS = ['ja', 'en', 'zh'];
 let LANG = 'ja';
 const t = (key, vars) => window.t(key, vars);
-const DEFAULTS = { owner: 'huqian2016', repo: 'cv', branch: 'main', workflow: 'minimax-generate.yml', deleteWorkflow: 'minimax-delete.yml' };
+const DEFAULTS = { owner: 'huqian2016', repo: 'cv', branch: 'main', workflow: 'minimax-generate.yml', deleteWorkflow: 'minimax-delete.yml', i2vWorkflow: 'minimax-video-from-image.yml' };
 const BASKETBALL_PROMPT =
   'Indoor basketball game with several players in action on a polished wooden court: ' +
   'one player drives to the basket with the ball while two defenders guard him, ' +
@@ -287,6 +287,24 @@ function buildItem(cfg, item, fresh) {
   remove.textContent = t('item.delete');
   remove.title = t('item.deleteTitle');
   remove.addEventListener('click', () => deleteItem(item, remove));
+
+  if (item.kind === 'image') {
+    const useFirst = document.createElement('button');
+    useFirst.type = 'button';
+    useFirst.className = 'link-use';
+    useFirst.textContent = t('item.useAsFirstFrame');
+    useFirst.title = t('item.useAsFirstFrameTitle');
+    useFirst.addEventListener('click', () => {
+      document.querySelector('input[name="kind"][value="video"]').checked = true;
+      syncKindUi();
+      $('firstFrame').value = rawMediaUrl(cfg, item.file);
+      updateVideoHint();
+      $('firstFrame').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setStatus(`<p>${escapeHtml(t('msg.firstFrameSet', { file: item.file }))}</p>`);
+    });
+    links.append(useFirst);
+  }
+
   links.append(remove);
 
   body.append(meta, prompt, links);
@@ -381,7 +399,21 @@ function collectInputs(requestId) {
   };
 }
 
-async function watch(cfg, startedAt, requestId) {
+function collectFirstFrameInputs(requestId) {
+  const [width, height] = targetSize();
+  return {
+    first_frame: $('firstFrame').value.trim(),
+    prompt: $('prompt').value.trim(),
+    target_size: `${width}x${height}`,
+    video_model: $('videoModel').value,
+    video_resolution: $('videoResolution').value,
+    video_duration: String(Number($('videoDuration').value) || 6),
+    video_audio: $('videoAudio').value,
+    request_id: requestId,
+  };
+}
+
+async function watch(cfg, startedAt, requestId, workflow = cfg.workflow) {
   const deadline = Date.now() + MAX_WAIT;
   let run = null;
 
@@ -389,7 +421,7 @@ async function watch(cfg, startedAt, requestId) {
     await sleep(POLL_INTERVAL);
 
     try {
-      if (!run || run.status !== 'completed') run = await findRun(cfg, startedAt) || run;
+      if (!run || run.status !== 'completed') run = await findRun(cfg, startedAt, workflow) || run;
     } catch (error) {
       /* keep polling; transient API hiccups are not fatal */
     }
@@ -451,6 +483,13 @@ async function onSubmit(event) {
   const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const startedAt = Date.now();
 
+  const firstFrame = ($('firstFrame').value || '').trim();
+  const useFirstFrame = currentKind() === 'video' && firstFrame.length > 0;
+  if (useFirstFrame && !/^https?:\/\//i.test(firstFrame)) {
+    return setStatus(`<p>${escapeHtml(t('msg.badFirstFrame'))}</p>`, 'err');
+  }
+  const workflow = useFirstFrame ? DEFAULTS.i2vWorkflow : cfg.workflow;
+
   saveSettings();
   polling = true;
   $('submitBtn').disabled = true;
@@ -458,8 +497,9 @@ async function onSubmit(event) {
   setStatus(`<p>${escapeHtml(t('msg.submitting'))}</p>`, 'busy');
 
   try {
-    await dispatchWorkflow(cfg, collectInputs(requestId));
-    await watch(cfg, startedAt, requestId);
+    const inputs = useFirstFrame ? collectFirstFrameInputs(requestId) : collectInputs(requestId);
+    await dispatchWorkflow(cfg, inputs, workflow);
+    await watch(cfg, startedAt, requestId, workflow);
   } catch (error) {
     setStatus(`<p>${escapeHtml(t('msg.submitFailed', { error: error.message }))}</p>`, 'err');
   } finally {
@@ -495,12 +535,15 @@ function updateVideoConstraints() {
 
 function updateVideoHint() {
   const [width, height] = targetSize();
-  $('videoHint').textContent = t('form.videoHint', {
-    res: $('videoResolution').value,
-    ratio: $('videoRatio').value,
-    w: width,
-    h: height,
-  });
+  const firstFrame = ($('firstFrame')?.value || '').trim();
+  $('videoHint').textContent = firstFrame
+    ? t('form.videoHintI2v', { res: $('videoResolution').value, w: width, h: height })
+    : t('form.videoHint', {
+      res: $('videoResolution').value,
+      ratio: $('videoRatio').value,
+      w: width,
+      h: height,
+    });
 }
 
 function syncKindUi() {
@@ -538,6 +581,7 @@ function init() {
   });
   $('videoResolution').addEventListener('change', updateVideoHint);
   $('videoRatio').addEventListener('change', updateVideoHint);
+  $('firstFrame').addEventListener('input', updateVideoHint);
 
   for (const id of ['owner', 'repo', 'branch', 'workflow', 'token']) {
     $(id).addEventListener('change', saveSettings);

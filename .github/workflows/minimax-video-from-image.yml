@@ -1,0 +1,113 @@
+name: Generate video from image
+
+# Image-to-video: the first frame locks the composition (subject size, background),
+# which text-to-video can only approximate. Called from the Pages form, or manually.
+on:
+  workflow_dispatch:
+    inputs:
+      first_frame:
+        description: "Public image URL used as the first frame (256-5760 px, ratio 0.4-2.5)"
+        type: string
+        required: true
+      prompt:
+        description: "Motion / scene description"
+        type: string
+        required: true
+      target_size:
+        description: "Final publish size, WIDTHxHEIGHT"
+        type: string
+        default: "1920x1080"
+        required: true
+      video_model:
+        description: "Video model"
+        type: choice
+        options: [MiniMax-H3, MiniMax-H3-Highspeed, MiniMax-H3-Lite]
+        default: MiniMax-H3
+      video_resolution:
+        description: "Video resolution"
+        type: choice
+        options: [480P, 768P, 2K]
+        default: 768P
+      video_duration:
+        description: "Video duration in seconds (4-15)"
+        type: string
+        default: "6"
+      video_audio:
+        description: "Generate audio track"
+        type: choice
+        options: ["on", "off"]
+        default: "on"
+      request_id:
+        description: "Client request id (optional, used to match the result)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: minimax-media
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --quiet pillow imageio-ffmpeg
+
+      - name: Ensure ffmpeg
+        run: |
+          if command -v ffmpeg >/dev/null; then
+            ffmpeg -version | head -1
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg || \
+              echo "apt install failed; the imageio-ffmpeg fallback will be used"
+          fi
+
+      - name: Generate and publish
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          MINIMAX_BASE_URL: ${{ vars.MINIMAX_BASE_URL }}
+          KIND: video
+          FIRST_FRAME: ${{ inputs.first_frame }}
+          PROMPT: ${{ inputs.prompt }}
+          TARGET_SIZE: ${{ inputs.target_size }}
+          VIDEO_MODEL: ${{ inputs.video_model }}
+          VIDEO_RESOLUTION: ${{ inputs.video_resolution }}
+          VIDEO_DURATION: ${{ inputs.video_duration }}
+          VIDEO_AUDIO: ${{ inputs.video_audio }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: python minimax-studio/scripts/minimax_generate.py
+
+      - name: Commit to the Pages branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="${{ github.ref_name }}"
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin "$branch"
+            git reset --quiet --hard "origin/$branch"
+            python minimax-studio/scripts/minimax_generate.py --manifest-only --adopt-missing
+            git add -A minimax-studio/media
+            if git diff --cached --quiet; then
+              echo "nothing to commit"
+              exit 0
+            fi
+            git commit --quiet -m "feat(minimax-studio): video from image first frame"
+            if git push --quiet origin "HEAD:$branch"; then
+              echo "pushed on attempt $attempt"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "push failed after 5 attempts" >&2
+          exit 1

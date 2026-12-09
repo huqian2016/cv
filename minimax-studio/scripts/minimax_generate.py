@@ -162,25 +162,28 @@ def generate_image(api_key: str, prompt: str, model: str, target_w: int, target_
 # --------------------------------------------------------------------------- video
 
 def generate_video(api_key: str, prompt: str, model: str, resolution: str, ratio: str,
-                   duration: int, audio: bool) -> tuple[bytes, dict]:
+                   duration: int, audio: bool, first_frame: str = "") -> tuple[bytes, dict]:
     if not 4 <= duration <= 15:
         raise GenerationError("duration must be between 4 and 15 seconds")
     if resolution == "2K" and model not in ("MiniMax-H3", "MiniMax-H3-MG"):
         raise GenerationError(f"{model} does not support 2K; use MiniMax-H3 or pick 768P")
+    if first_frame and not first_frame.lower().startswith(("http://", "https://")):
+        raise GenerationError("first_frame must be a public http(s) image URL")
 
-    created = api_json(
-        f"{BASE_URL}/v2/video_generation",
-        api_key,
-        {
-            "model": model,
-            "content": [{"type": "text", "text": prompt}],
-            "resolution": resolution,
-            "duration": duration,
-            "ratio": ratio,
-            "generate_audio": audio,
-        },
-        timeout=120,
-    )
+    content = [{"type": "text", "text": prompt}]
+    if first_frame:
+        content.append({"type": "image_url", "image_url": {"url": first_frame}, "role": "first_frame"})
+
+    payload = {
+        "model": model,
+        "content": content,
+        "resolution": resolution,
+        "duration": duration,
+        # image-to-video takes its aspect ratio from the first frame
+        "ratio": "adaptive" if first_frame else ratio,
+        "generate_audio": audio,
+    }
+    created = api_json(f"{BASE_URL}/v2/video_generation", api_key, payload, timeout=120)
     task_id = created.get("task_id")
     if not task_id:
         raise GenerationError(f"no task_id returned: {created}")
@@ -302,18 +305,22 @@ def main() -> None:
         ratio = env("VIDEO_RATIO", "16:9")
         duration = int(env("VIDEO_DURATION", "6"))
         audio = env("VIDEO_AUDIO", "on").lower() not in ("off", "false", "0", "no")
-        raw, extra = generate_video(api_key, prompt, model, resolution, ratio, duration, audio)
+        first_frame = env("FIRST_FRAME")
+        raw, extra = generate_video(
+            api_key, prompt, model, resolution, ratio, duration, audio, first_frame
+        )
         filename = f"video-{stamp}-{token}.mp4"
         fit_video(raw, OUTPUT_DIR / filename, target_w, target_h, ffmpeg_exe)
         item.update(
             {
                 "model": model,
                 "resolution": resolution,
-                "ratio": ratio,
+                "ratio": extra.get("ratio") or ratio,
                 "duration": duration,
                 "audio": audio,
                 "file": filename,
-                **{k: v for k, v in extra.items() if v},
+                **({"first_frame": first_frame} if first_frame else {}),
+                **{k: v for k, v in extra.items() if v and k != "ratio"},
             }
         )
     else:
