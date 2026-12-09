@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "heli-451cb122",
+      "kind": "video",
+      "prompt": "A civilian light helicopter (white and blue livery) lifting off from a helipad on an airport apron, seen from the side at eye level. The background is completely filled with airport terminal buildings, hangars and a control tower - no sky visible behind the aircraft. The helicopter is small in frame, its fuselage spans about one fifth of the image width, with generous space around it. Dust and heat haze swirl under the rotor wash, a slow smooth vertical climb, stable camera, realistic live-action footage, daylight.",
+      "width": 1920,
+      "height": 1080,
+      "created_at": "2026-12-09T06:37:42+00:00",
+      "model": "MiniMax-H3",
+      "resolution": "768P",
+      "ratio": "16:9",
+      "duration": 5,
+      "audio": true,
+      "file": "video-20261209-063742-heli-451.mp4"
+    },
+    {
       "id": "c807d250-03fe-4f00-abae-f8818d3c6737",
       "kind": "video",
       "prompt": "空港をバックに、地面すれすれでホバリングして360度回転する民間ヘリコプターが。\n・飛行機は出してはいけません\n・ヘリコプターの後ろは空ではなく建物になっている事\n・ヘリコプター全体の左右の長さ(先頭から尻尾まで)が小さくて画面の左右の長さの10%くらい",
