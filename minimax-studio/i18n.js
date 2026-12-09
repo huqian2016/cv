@@ -74,6 +74,8 @@ window.I18N = {
     'item.deleting': '削除中…',
     'item.useAsFirstFrame': '最初のフレームに使う',
     'item.useAsFirstFrameTitle': 'この画像を最初のフレームにして動画を生成します',
+    'item.copy': 'コピー',
+    'item.copyTitle': '説明文の全文をコピーします',
 
     'msg.needOwner': 'Owner / Repository を入力してください。',
     'msg.needToken': 'Fine-grained PAT（Actions: Read and write）を入力してください。',
@@ -100,6 +102,8 @@ window.I18N = {
     'msg.deleteTimeout': '削除がタイムアウトしました（5 分）。Actions ページで確認してください。',
     'msg.firstFrameSet': '{file} を最初のフレームに設定しました。',
     'msg.badFirstFrame': '最初のフレームは http(s) の URL を指定してください。',
+    'msg.copied': '説明文の全文をコピーしました。',
+    'msg.copyFailed': 'コピーできませんでした。カードの説明文をクリックすると全文が表示されます。',
   },
 
   en: {
@@ -174,6 +178,8 @@ window.I18N = {
     'item.deleting': 'Deleting…',
     'item.useAsFirstFrame': 'Use as first frame',
     'item.useAsFirstFrameTitle': 'Generate a video starting from this image',
+    'item.copy': 'Copy',
+    'item.copyTitle': 'Copy the full description',
 
     'msg.needOwner': 'Please fill in Owner / Repository.',
     'msg.needToken': 'Please fill in the fine-grained PAT (Actions: Read and write).',
@@ -200,6 +206,8 @@ window.I18N = {
     'msg.deleteTimeout': 'Delete timed out (5 min). Check the Actions page.',
     'msg.firstFrameSet': 'Set {file} as the first frame.',
     'msg.badFirstFrame': 'The first frame must be an http(s) URL.',
+    'msg.copied': 'Copied the full description.',
+    'msg.copyFailed': 'Could not copy. Click the description to expand it instead.',
   },
 
   zh: {
@@ -274,6 +282,8 @@ window.I18N = {
     'item.deleting': '删除中…',
     'item.useAsFirstFrame': '用作首帧',
     'item.useAsFirstFrameTitle': '以这张图作为首帧生成视频',
+    'item.copy': '复制',
+    'item.copyTitle': '复制完整内容描述',
 
     'msg.needOwner': '请先填写 Owner / Repository。',
     'msg.needToken': '请先填写 Fine-grained PAT（Actions: Read and write）。',
@@ -300,6 +310,8 @@ window.I18N = {
     'msg.deleteTimeout': '删除超时（5 分钟），请到 Actions 页面确认。',
     'msg.firstFrameSet': '已把 {file} 设为首帧。',
     'msg.badFirstFrame': '首帧必须是 http(s) 图片地址。',
+    'msg.copied': '已复制完整内容描述。',
+    'msg.copyFailed': '复制失败。点击卡片上的描述可展开全文。',
   },
 };
 

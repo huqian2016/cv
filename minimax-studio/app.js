@@ -15,7 +15,7 @@ const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
 /* Deployed under huqian2016/cv → minimax-studio/ (Pages publishes from the repo root). */
 const SITE_DIR = 'minimax-studio';
 /* Bump BUILD together with the ?v= query in index.html after changing app.js/style.css. */
-const BUILD = '2026-12-09a';
+const BUILD = '2026-12-09b';
 const LANG_KEY = 'bs.lang';
 const LANGS = ['ja', 'en', 'zh'];
 let LANG = 'ja';
@@ -38,6 +38,29 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[ch]));
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    /* fall through to the execCommand fallback */
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (error) {
+    ok = false;
+  }
+  area.remove();
+  return ok;
 }
 
 function nearestRatio(w, h) {
@@ -271,6 +294,20 @@ function buildItem(cfg, item, fresh) {
   const prompt = document.createElement('p');
   prompt.className = 'prompt';
   prompt.textContent = item.prompt || '';
+  prompt.title = item.prompt || '';
+  prompt.tabIndex = 0;
+  prompt.setAttribute('role', 'button');
+  const togglePrompt = () => {
+    const expanded = prompt.classList.toggle('expanded');
+    prompt.setAttribute('aria-expanded', String(expanded));
+  };
+  prompt.addEventListener('click', togglePrompt);
+  prompt.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      togglePrompt();
+    }
+  });
 
   const links = document.createElement('div');
   links.className = 'links';
@@ -287,6 +324,17 @@ function buildItem(cfg, item, fresh) {
   remove.textContent = t('item.delete');
   remove.title = t('item.deleteTitle');
   remove.addEventListener('click', () => deleteItem(item, remove));
+
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'link-copy';
+  copy.textContent = t('item.copy');
+  copy.title = t('item.copyTitle');
+  copy.addEventListener('click', async () => {
+    const ok = await copyText(item.prompt || '');
+    setStatus(`<p>${escapeHtml(ok ? t('msg.copied') : t('msg.copyFailed'))}</p>`, ok ? 'ok' : 'err');
+  });
+  links.append(copy);
 
   if (item.kind === 'image') {
     const useFirst = document.createElement('button');
