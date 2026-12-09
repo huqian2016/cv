@@ -84,6 +84,70 @@ def download(url: str) -> bytes:
         return response.read()
 
 
+def upload_media(api_key: str, data: bytes, filename: str, purpose: str) -> str:
+    """Upload bytes to MiniMax and return the file_id used by mm_file:// references."""
+    boundary = f"----minimax{uuid.uuid4().hex}"
+    mime = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".heic": "image/heic",
+        ".heif": "image/heif",
+    }.get(Path(filename).suffix.lower(), "application/octet-stream")
+
+    body = bytearray()
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"purpose\"\r\n\r\n{purpose}\r\n".encode()
+    body += (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
+        f"Content-Type: {mime}\r\n\r\n"
+    ).encode()
+    body += data
+    body += f"\r\n--{boundary}--\r\n".encode()
+
+    request = urllib.request.Request(
+        f"{BASE_URL}/v1/files/upload",
+        data=bytes(body),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=IMAGE_TIMEOUT) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")
+        raise GenerationError(f"file upload failed: HTTP {error.code}: {detail}") from None
+
+    status = result.get("base_resp") or {}
+    if status.get("status_code") != 0:
+        raise GenerationError(f"file upload error {status.get('status_code')}: {status.get('status_msg')}")
+    file_id = (result.get("file") or {}).get("file_id")
+    if file_id is None:
+        raise GenerationError(f"file upload returned no file_id: {result}")
+    return str(file_id)
+
+
+def resolve_first_frame(api_key: str, first_frame: str) -> str:
+    """Turn a URL into mm_file://{file_id}: MiniMax cannot fetch GitHub-hosted media."""
+    if not first_frame:
+        return ""
+    if first_frame.startswith("mm_file://"):
+        return first_frame
+    if not first_frame.lower().startswith(("http://", "https://")):
+        raise GenerationError("first_frame must be an http(s) URL or mm_file://{file_id}")
+
+    name = Path(urllib.parse.urlparse(first_frame).path).name or "first_frame.png"
+    data = download(first_frame)
+    if len(data) > 30 * 1024 * 1024:
+        raise GenerationError("first frame exceeds the 30 MB limit")
+    file_id = upload_media(api_key, data, name, "video_generation_input")
+    print(f"uploaded first frame as mm_file://{file_id}", flush=True)
+    return f"mm_file://{file_id}"
+
+
 # --------------------------------------------------------------------------- image
 
 def image_request_size(model: str, target_w: int, target_h: int) -> tuple[int, int]:
@@ -167,8 +231,8 @@ def generate_video(api_key: str, prompt: str, model: str, resolution: str, ratio
         raise GenerationError("duration must be between 4 and 15 seconds")
     if resolution == "2K" and model not in ("MiniMax-H3", "MiniMax-H3-MG"):
         raise GenerationError(f"{model} does not support 2K; use MiniMax-H3 or pick 768P")
-    if first_frame and not first_frame.lower().startswith(("http://", "https://")):
-        raise GenerationError("first_frame must be a public http(s) image URL")
+    if first_frame and not first_frame.lower().startswith(("http://", "https://", "mm_file://")):
+        raise GenerationError("first_frame must be a public http(s) image URL or mm_file://{file_id}")
 
     content = [{"type": "text", "text": prompt}]
     if first_frame:
@@ -305,7 +369,7 @@ def main() -> None:
         ratio = env("VIDEO_RATIO", "16:9")
         duration = int(env("VIDEO_DURATION", "6"))
         audio = env("VIDEO_AUDIO", "on").lower() not in ("off", "false", "0", "no")
-        first_frame = env("FIRST_FRAME")
+        first_frame = resolve_first_frame(api_key, env("FIRST_FRAME"))
         raw, extra = generate_video(
             api_key, prompt, model, resolution, ratio, duration, audio, first_frame
         )
