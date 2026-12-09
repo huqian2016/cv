@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "ecebfbe9-b049-406d-8c4c-fbd79083aed8",
+      "kind": "video",
+      "prompt": "羽田空港をバックに、地面すれすれでホバリングして360度回転する民間ヘリコプター。羽田空港バックのイメージはこの画像の左みたいなの。それと追加の条件\n・飛行機は出してはいけません\n・ヘリの後ろは空ではなく建物になっている事\n・ヘリの大きさは画面の横幅に対して1/50くらい。（先頭から尻尾まで）",
+      "width": 1920,
+      "height": 1080,
+      "created_at": "2026-12-09T08:57:34+00:00",
+      "model": "MiniMax-H3",
+      "resolution": "768P",
+      "ratio": "adaptive",
+      "duration": 6,
+      "audio": false,
+      "file": "video-20261209-085734-ecebfbe9.mp4",
+      "first_frame": "https://raw.githubusercontent.com/huqian2016/cv/main/minimax-studio/media/image-20261209-083511-63c10d59.png"
+    },
+    {
       "id": "ca3efa7f-b098-48ac-aa04-5949fb22c547",
       "kind": "video",
       "prompt": "羽田空港バックのイメージはこの画像の左みたいなの。それと追加の条件\n・飛行機は出してはいけません\n・ヘリの後ろは空ではなく建物になっている事\n・ヘリの大きさは画面の横幅に対して1/50くらい。（先頭から尻尾まで）",
