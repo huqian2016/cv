@@ -1,0 +1,14 @@
+{
+  "id": "6da98ec7-d6ef-4e6c-bc29-361e48fc3c91",
+  "kind": "video",
+  "prompt": "小型民用直升飞机飞离地面。飞机在画面中央，整个飞机只显示在画面中间的约1/4位置。背景为机场建筑物。除了这架直升机，没有其他飞机在画面中。",
+  "width": 1920,
+  "height": 1080,
+  "created_at": "2026-12-09T06:58:46+00:00",
+  "model": "MiniMax-H3-Lite",
+  "resolution": "768P",
+  "ratio": "16:9",
+  "duration": 6,
+  "audio": false,
+  "file": "video-20261209-065846-6da98ec7.mp4"
+}
