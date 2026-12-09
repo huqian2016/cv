@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "2df85fc9-6e37-46d7-8fe9-cb66c605c3f6",
+      "kind": "video",
+      "prompt": "左右の長さ(先頭から尻尾まで)が小さくて画面全体の左右の長さの10%くらい民間ヘリコプター地面すれすれでホバリングして360度回転する\n・空港をバックに、小さい民間ヘリコプター\n・飛行機は出してはいけません\n・ヘリコプターの後ろは空ではなく建物になっている事",
+      "width": 1920,
+      "height": 1080,
+      "created_at": "2026-12-09T06:49:28+00:00",
+      "model": "MiniMax-H3-Lite",
+      "resolution": "768P",
+      "ratio": "16:9",
+      "duration": 6,
+      "audio": false,
+      "file": "video-20261209-064928-2df85fc9.mp4"
+    },
+    {
       "id": "heli2-bdf2c712",
       "kind": "video",
       "prompt": "Extreme wide establishing shot filmed from far away with a long telephoto lens: a small white and blue civil helicopter on an airport apron starts to lift off vertically. The helicopter is tiny in the frame - its fuselage spans only about one fifth of the image width - and sits in the lower third of the picture. Behind and around it, airport terminal buildings, glass walls, hangars and a control tower completely fill the background from edge to edge; no sky is visible anywhere in the frame. Dust and heat haze swirl under the rotor wash, slow smooth climb, completely static camera, realistic live-action footage.",
