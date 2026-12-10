@@ -15,7 +15,7 @@ const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
 /* Deployed under huqian2016/cv → minimax-studio/ (Pages publishes from the repo root). */
 const SITE_DIR = 'minimax-studio';
 /* Bump BUILD together with the ?v= query in index.html after changing app.js/style.css. */
-const BUILD = '2026-12-09b';
+const BUILD = '2026-12-10a';
 const LANG_KEY = 'bs.lang';
 const LANGS = ['ja', 'en', 'zh'];
 let LANG = 'ja';
@@ -31,6 +31,8 @@ const POLL_INTERVAL = 5000;
 const MAX_WAIT = 40 * 60 * 1000;
 
 let polling = false;
+/* Local image chosen in the form; uploaded to the repo right before dispatching. */
+let pendingFirstFrame = null;
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -215,6 +217,89 @@ async function findRun(cfg, sinceMs, workflow = cfg.workflow) {
   return runs[0] || null;
 }
 
+/* ------------------------------------------------------------------ upload */
+
+const UPLOAD_DIR = `${SITE_DIR}/media/uploads`;
+const UPLOAD_MAX_EDGE = 1600;
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error || new Error('read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('image decode failed'));
+    img.src = src;
+  });
+}
+
+/* Downscale in the browser so the committed file stays small (JPEG, longest edge 1600 px). */
+async function prepareFirstFrame(file) {
+  if (!file.type.startsWith('image/')) throw new Error(t('msg.badFirstFrameFile'));
+  const img = await loadImage(await readFileAsDataUrl(file));
+  if (!img.naturalWidth || !img.naturalHeight) throw new Error(t('msg.badFirstFrameFile'));
+
+  const scale = Math.min(1, UPLOAD_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+  return {
+    preview: dataUrl,
+    base64: dataUrl.split(',')[1],
+    width: canvas.width,
+    height: canvas.height,
+    name: file.name || 'first-frame.jpg',
+  };
+}
+
+async function uploadFirstFrame(cfg, upload) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');
+  const token = Math.random().toString(16).slice(2, 8);
+  const path = `${UPLOAD_DIR}/${stamp}-${token}.jpg`;
+  try {
+    await githubApi(`/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, {
+      method: 'PUT',
+      token: cfg.token,
+      body: {
+        message: `chore(minimax-studio): first frame ${stamp}-${token}.jpg`,
+        content: upload.base64,
+        branch: cfg.branch,
+      },
+    });
+  } catch (error) {
+    if (/GitHub API 40[13]/.test(error.message)) throw new Error(t('msg.uploadNeedsContents'));
+    throw error;
+  }
+  return path; // repo-relative; the workflow reads it from the checkout
+}
+
+function showFirstFramePreview(upload) {
+  const box = $('firstFramePreview');
+  if (!upload) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = upload.preview;
+  img.alt = upload.name;
+  const meta = document.createElement('span');
+  meta.textContent = `${upload.name} · ${upload.width}×${upload.height}`;
+  box.append(img, meta);
+}
+
 /* ------------------------------------------------------------------ manifest */
 
 function rawMediaUrl(cfg, file) {
@@ -346,6 +431,8 @@ function buildItem(cfg, item, fresh) {
       document.querySelector('input[name="kind"][value="video"]').checked = true;
       syncKindUi();
       $('firstFrame').value = rawMediaUrl(cfg, item.file);
+      pendingFirstFrame = null;
+      showFirstFramePreview(null);
       updateVideoHint();
       $('firstFrame').scrollIntoView({ behavior: 'smooth', block: 'center' });
       setStatus(`<p>${escapeHtml(t('msg.firstFrameSet', { file: item.file }))}</p>`);
@@ -447,10 +534,10 @@ function collectInputs(requestId) {
   };
 }
 
-function collectFirstFrameInputs(requestId) {
+function collectFirstFrameInputs(requestId, firstFrame) {
   const [width, height] = targetSize();
   return {
-    first_frame: $('firstFrame').value.trim(),
+    first_frame: firstFrame,
     prompt: $('prompt').value.trim(),
     target_size: `${width}x${height}`,
     video_model: $('videoModel').value,
@@ -531,9 +618,10 @@ async function onSubmit(event) {
   const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const startedAt = Date.now();
 
-  const firstFrame = ($('firstFrame').value || '').trim();
-  const useFirstFrame = currentKind() === 'video' && firstFrame.length > 0;
-  if (useFirstFrame && !/^https?:\/\//i.test(firstFrame)) {
+  const firstFrameUrl = ($('firstFrame').value || '').trim();
+  const useUpload = currentKind() === 'video' && Boolean(pendingFirstFrame);
+  const useFirstFrame = currentKind() === 'video' && (useUpload || firstFrameUrl.length > 0);
+  if (useFirstFrame && !useUpload && !/^(https?:\/\/|mm_file:\/\/)/i.test(firstFrameUrl)) {
     return setStatus(`<p>${escapeHtml(t('msg.badFirstFrame'))}</p>`, 'err');
   }
   const workflow = useFirstFrame ? DEFAULTS.i2vWorkflow : cfg.workflow;
@@ -545,7 +633,12 @@ async function onSubmit(event) {
   setStatus(`<p>${escapeHtml(t('msg.submitting'))}</p>`, 'busy');
 
   try {
-    const inputs = useFirstFrame ? collectFirstFrameInputs(requestId) : collectInputs(requestId);
+    let firstFrame = firstFrameUrl;
+    if (useUpload) {
+      setStatus(`<p>${escapeHtml(t('msg.uploadingFirstFrame'))}</p>`, 'busy');
+      firstFrame = await uploadFirstFrame(cfg, pendingFirstFrame);
+    }
+    const inputs = useFirstFrame ? collectFirstFrameInputs(requestId, firstFrame) : collectInputs(requestId);
     await dispatchWorkflow(cfg, inputs, workflow);
     await watch(cfg, startedAt, requestId, workflow);
   } catch (error) {
@@ -584,7 +677,8 @@ function updateVideoConstraints() {
 function updateVideoHint() {
   const [width, height] = targetSize();
   const firstFrame = ($('firstFrame')?.value || '').trim();
-  $('videoHint').textContent = firstFrame
+  const hasFirstFrame = Boolean(firstFrame) || Boolean(pendingFirstFrame);
+  $('videoHint').textContent = hasFirstFrame
     ? t('form.videoHintI2v', { res: $('videoResolution').value, w: width, h: height })
     : t('form.videoHint', {
       res: $('videoResolution').value,
@@ -629,7 +723,35 @@ function init() {
   });
   $('videoResolution').addEventListener('change', updateVideoHint);
   $('videoRatio').addEventListener('change', updateVideoHint);
-  $('firstFrame').addEventListener('input', updateVideoHint);
+  $('firstFrame').addEventListener('input', () => {
+    if ($('firstFrame').value.trim()) {
+      pendingFirstFrame = null;
+      showFirstFramePreview(null);
+    }
+    updateVideoHint();
+  });
+  $('firstFrameFile').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      pendingFirstFrame = await prepareFirstFrame(file);
+      $('firstFrame').value = '';
+      showFirstFramePreview(pendingFirstFrame);
+      setStatus(`<p>${escapeHtml(t('msg.firstFrameReady', { name: pendingFirstFrame.name }))}</p>`, 'ok');
+    } catch (error) {
+      pendingFirstFrame = null;
+      showFirstFramePreview(null);
+      setStatus(`<p>${escapeHtml(error.message)}</p>`, 'err');
+    }
+    updateVideoHint();
+  });
+  $('clearFirstFrame').addEventListener('click', () => {
+    pendingFirstFrame = null;
+    $('firstFrame').value = '';
+    $('firstFrameFile').value = '';
+    showFirstFramePreview(null);
+    updateVideoHint();
+  });
 
   for (const id of ['owner', 'repo', 'branch', 'workflow', 'token']) {
     $(id).addEventListener('change', saveSettings);

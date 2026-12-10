@@ -46,7 +46,11 @@
 
 2. **建 PAT**：GitHub 个人 `Settings → Developer settings → Personal access tokens → Fine-grained tokens`
    - Repository access：Only select repositories → `huqian2016/cv`
-   - Permissions → Repository permissions → **Actions: Read and write**
+   - Permissions → Repository permissions
+     - **Actions: Read and write**（生成、删除必需）
+     - **Contents: Read and write**（仅「上传首帧图片」需要；不传本地图片可不加）
+
+   改完权限后需要重新生成令牌并粘贴到页面。
 
 3. 打开 <https://huqian2016.github.io/cv/minimax-studio/>，在「发布设置」里粘贴 PAT（Owner/Repository 已预填
    `huqian2016` / `cv`），然后填参数提交。
@@ -61,8 +65,12 @@ Pages 已从 `main` 根目录发布，`minimax-studio/` 会随仓库自动上线
 - 视频模型：`MiniMax-H3` / `MiniMax-H3-Highspeed` / `MiniMax-H3-Lite`，分辨率 `480P/768P/2K`，
   画幅 `16:9/4:3/1:1/9:16/3:4/21:9`，时长 4–15 s，可关音轨
 - 提交后实时显示 Actions 状态与日志链接，完成后作品出现在画廊
-- **图生视频（首帧）**：视频表单里的「首帧图片」既可粘贴公开图片 URL，也可在画廊的任何**图片**卡片上点
-  「用作首帧」——会自动切到视频模式并填入该图的 raw URL。此时提交走 `minimax-video-from-image.yml`，
+- **图生视频（首帧）**：视频表单里的「首帧图片」支持三种来源
+  1. **上传本地图片**（推荐）：选文件后浏览器会压到最长边 1600 px 的 JPEG，提交时经 GitHub Contents API
+     写入 `minimax-studio/media/uploads/`，工作流 checkout 后由脚本读取并转成 `mm_file://` 给 MiniMax
+  2. **粘贴公开图片 URL**：由 runner 下载后再上传（不依赖 MiniMax 能否访问该站点）
+  3. **画廊图片卡片的「用作首帧」**：自动填入该图的 raw URL
+
   构图（主体大小、背景）由首帧锁定，比例跟随图片（API 侧 `ratio=adaptive`），最后仍按目标尺寸裁剪
 - 作品卡片右下角有 **删除**：确认后触发 `Delete media` 工作流，从仓库移除该媒体文件与
   `media/items/<id>.json`，并重建清单。删除用的是同一个 PAT（Actions: Read and write），

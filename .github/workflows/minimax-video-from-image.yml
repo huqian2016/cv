@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       first_frame:
-        description: "Public image URL used as the first frame (256-5760 px, ratio 0.4-2.5)"
+        description: "First frame: public image URL, mm_file://{file_id}, or repo-relative image path"
         type: string
         required: true
       prompt:

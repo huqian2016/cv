@@ -131,19 +131,37 @@ def upload_media(api_key: str, data: bytes, filename: str, purpose: str) -> str:
 
 
 def resolve_first_frame(api_key: str, first_frame: str) -> str:
-    """Turn a URL into mm_file://{file_id}: MiniMax cannot fetch GitHub-hosted media."""
+    """Turn a URL or repo-relative path into mm_file://{file_id}.
+
+    MiniMax cannot fetch GitHub-hosted media, so the bytes are uploaded first. Paths are
+    what the page produces for uploaded images (committed next to the site by the browser).
+    """
     if not first_frame:
         return ""
     if first_frame.startswith("mm_file://"):
         return first_frame
-    if not first_frame.lower().startswith(("http://", "https://")):
-        raise GenerationError("first_frame must be an http(s) URL or mm_file://{file_id}")
 
-    name = Path(urllib.parse.urlparse(first_frame).path).name or "first_frame.png"
-    data = download(first_frame)
+    if first_frame.lower().startswith(("http://", "https://")):
+        name = Path(urllib.parse.urlparse(first_frame).path).name or "first_frame.png"
+        data = download(first_frame)
+    else:
+        path = Path(first_frame)
+        if not path.is_absolute():
+            path = ROOT.parent / path
+        path = path.resolve()
+        if not path.is_relative_to(ROOT.parent.resolve()):
+            raise GenerationError("first_frame path must be inside the repository")
+        if not path.is_file():
+            raise GenerationError(f"first_frame file not found: {first_frame}")
+        if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".heic", ".heif"}:
+            raise GenerationError(f"unsupported first frame format: {path.suffix}")
+        data = path.read_bytes()
+        name = path.name
+
     if len(data) > 30 * 1024 * 1024:
         raise GenerationError("first frame exceeds the 30 MB limit")
-    file_id = upload_media(api_key, data, name, "video_generation_input")
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", name) or "first_frame.png"
+    file_id = upload_media(api_key, data, safe_name, "video_generation_input")
     print(f"uploaded first frame as mm_file://{file_id}", flush=True)
     return f"mm_file://{file_id}"
 
@@ -232,7 +250,9 @@ def generate_video(api_key: str, prompt: str, model: str, resolution: str, ratio
     if resolution == "2K" and model not in ("MiniMax-H3", "MiniMax-H3-MG"):
         raise GenerationError(f"{model} does not support 2K; use MiniMax-H3 or pick 768P")
     if first_frame and not first_frame.lower().startswith(("http://", "https://", "mm_file://")):
-        raise GenerationError("first_frame must be a public http(s) image URL or mm_file://{file_id}")
+        # a repo-relative path from the page's upload, validated in resolve_first_frame
+        if Path(first_frame).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".heic", ".heif"}:
+            raise GenerationError("first_frame must be an http(s) URL, mm_file://{file_id} or an image path")
 
     content = [{"type": "text", "text": prompt}]
     if first_frame:
