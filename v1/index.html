@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最后一杯咖啡 · v1</title>
+<style>
+  :root { --bg:#0b0f17; --card:#151e2d; --line:#253247; --text:#e8eef8; --muted:#93a3bb; --accent:#f97316; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 64px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.65; display: flex; justify-content: center;
+  }
+  .wrap { width: min(1080px, 100%); }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+  .player { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  video { width: min(380px, 100%); border-radius: 14px; border: 1px solid var(--line); background: #000; }
+  .meta { flex: 1; min-width: 260px; }
+  .meta dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 16px; font-size: 13px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.id { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.sub { color: var(--accent); }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
+  .acts span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); }
+  a { color: var(--accent); }
+  footer { color: var(--muted); font-size: 12px; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">最后一杯咖啡</h1>
+  <p class="sub" id="logline">加载中…</p>
+
+  <div class="player">
+    <video id="film" controls playsinline preload="metadata" src="final.mp4"></video>
+    <div class="meta">
+      <dl id="specs"></dl>
+      <p style="font-size:13px;color:var(--muted);margin:0">
+        这个页面读的是 <a href="storyboard.json">storyboard.json</a>；改完内容后运行
+        <code>python v1/make.py</code> 即可增量重建。
+      </p>
+      <div class="acts" id="acts"></div>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>镜号</th><th>时长</th><th>场景</th><th>画面</th><th>字幕</th></tr></thead>
+    <tbody id="shots"></tbody>
+  </table>
+
+  <footer>作者：胡騫 · 版本 <span id="version">-</span></footer>
+</div>
+<script>
+fetch('storyboard.json', { cache: 'no-store' })
+  .then((response) => response.json())
+  .then((board) => {
+    document.title = `${board.title} · ${board.version}`;
+    document.getElementById('title').textContent = board.title;
+    document.getElementById('logline').textContent = board.logline || '';
+    document.getElementById('version').textContent = board.version;
+
+    const seconds = board.shots.reduce((sum, shot) => sum + (shot.duration || board.settings.video.duration), 0);
+    const specs = [
+      ['时长', `${seconds} 秒（${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒）`],
+      ['规格', `${board.settings.final.width}×${board.settings.final.height} · ${board.settings.final.fps}fps`],
+      ['模型', `${board.settings.video.model} · ${board.settings.video.resolution}`],
+      ['镜头', `${board.shots.length} 个`],
+    ];
+    document.getElementById('specs').innerHTML = specs
+      .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+    const acts = [...new Set(board.shots.map((shot) => shot.act))];
+    document.getElementById('acts').innerHTML = acts
+      .map((act) => `<span>第 ${act} 幕 · ${board.shots.filter((s) => s.act === act).length} 镜</span>`)
+      .join('');
+
+    const sceneLabel = (id) => (board.scenes[id] && board.scenes[id].label) || id;
+    document.getElementById('shots').innerHTML = board.shots.map((shot) => {
+      const duration = shot.duration || board.settings.video.duration;
+      return `<tr>
+        <td class="id">${shot.id}</td>
+        <td>${duration}s</td>
+        <td>${sceneLabel(shot.scene)}</td>
+        <td>${shot.caption || ''}</td>
+        <td class="sub">${shot.subtitle || ''}</td>
+      </tr>`;
+    }).join('');
+  })
+  .catch((error) => {
+    document.getElementById('logline').textContent = `读取 storyboard.json 失败：${error}`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.cache/
+build/*.mp4
+build/*.srt
+build/*.txt
+!build/final.json
+
+# 生成产物：体积大且可用 make.py 重建（缓存命中时不重复计费）
+shots/
+assets/keyframes/
