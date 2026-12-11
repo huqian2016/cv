@@ -1,0 +1,15 @@
+{
+  "id": "1f75384d-5ca2-43eb-8889-b38ea90a69ac",
+  "kind": "video",
+  "prompt": "水の中を泳いでいるペンギン\n・背後は動画と同じ岸壁\n・波紋が岸壁、ペンギンに出る事\n・水面は不要。水中を泳いでいるだけでいい。\n・大きさはこのまま。ペンギンは一匹\n・動画中、最低一回ターンする事\n・ガラスの間の黒い柱は消す",
+  "width": 1920,
+  "height": 1080,
+  "created_at": "2026-12-11T06:22:22+00:00",
+  "model": "MiniMax-H3",
+  "resolution": "768P",
+  "ratio": "adaptive",
+  "duration": 10,
+  "audio": true,
+  "file": "video-20261211-062222-1f75384d.mp4",
+  "first_frame": "mm_file://472749350027871"
+}
