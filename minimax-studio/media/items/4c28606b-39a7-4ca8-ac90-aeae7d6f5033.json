@@ -1,0 +1,15 @@
+{
+  "id": "4c28606b-39a7-4ca8-ac90-aeae7d6f5033",
+  "kind": "video",
+  "prompt": "一个工厂建筑物被改造成了nikon照相机主题公园",
+  "width": 1920,
+  "height": 1080,
+  "created_at": "2026-12-11T04:15:20+00:00",
+  "model": "MiniMax-H3",
+  "resolution": "768P",
+  "ratio": "adaptive",
+  "duration": 10,
+  "audio": false,
+  "file": "video-20261211-041520-4c28606b.mp4",
+  "first_frame": "mm_file://472718009848376"
+}
