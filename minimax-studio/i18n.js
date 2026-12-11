@@ -108,7 +108,10 @@ window.I18N = {
     'msg.badFirstFrameFile': '画像ファイルを選択してください（PNG / JPEG / WebP）。',
     'msg.firstFrameReady': '{name} を最初のフレームに設定しました（送信時にアップロードします）。',
     'msg.uploadingFirstFrame': '最初のフレームをリポジトリにアップロードしています…',
-    'msg.uploadNeedsContents': 'アップロードには PAT の「Contents: Read and write」権限が必要です。トークンを作り直してください。',
+    'msg.uploadNeedsContents': 'アップロードには PAT の「Contents: Read and write」権限が必要です。',
+    'msg.firstFrameInline': 'トークンに Contents 権限が無いため、画像をリクエストに埋め込んで送信します（画質は少し落ちます）。',
+    'msg.inlineHint': '今回の初回フレームは内蔵モードで送信されました。最高画質にするには、トークンに Contents: Read and write を追加してください。',
+    'msg.firstFrameTooBig': '画像を十分に小さくできませんでした。別の画像を選んでください。',
   },
 
   en: {
@@ -217,7 +220,10 @@ window.I18N = {
     'msg.badFirstFrameFile': 'Please choose an image file (PNG / JPEG / WebP).',
     'msg.firstFrameReady': '{name} is set as the first frame (uploaded when you submit).',
     'msg.uploadingFirstFrame': 'Uploading the first frame to the repository…',
-    'msg.uploadNeedsContents': 'Uploading needs the PAT permission "Contents: Read and write". Please recreate the token.',
+    'msg.uploadNeedsContents': 'Uploading needs the PAT permission "Contents: Read and write".',
+    'msg.firstFrameInline': 'The token has no Contents permission, so the image is embedded in the request instead (slightly lower quality).',
+    'msg.inlineHint': 'This frame was sent inline. Add Contents: Read and write to the token for full quality.',
+    'msg.firstFrameTooBig': 'Could not shrink the image enough. Please pick another image.',
   },
 
   zh: {
@@ -326,7 +332,10 @@ window.I18N = {
     'msg.badFirstFrameFile': '请选择图片文件（PNG / JPEG / WebP）。',
     'msg.firstFrameReady': '已把 {name} 设为首帧（提交时会自动上传）。',
     'msg.uploadingFirstFrame': '正在把首帧图片上传到仓库…',
-    'msg.uploadNeedsContents': '上传需要 PAT 具备「Contents: Read and write」权限，请重新生成令牌。',
+    'msg.uploadNeedsContents': '上传需要 PAT 具备「Contents: Read and write」权限。',
+    'msg.firstFrameInline': '当前令牌没有 Contents 权限，已改为把图片内嵌在请求里发送（画质略低）。',
+    'msg.inlineHint': '这一镜的首帧是内嵌传输的。想要最佳画质，请给令牌加上 Contents: Read and write。',
+    'msg.firstFrameTooBig': '图片无法压缩到足够小，请换一张。',
   },
 };
 

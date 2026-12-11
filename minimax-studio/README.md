@@ -48,9 +48,10 @@
    - Repository access：Only select repositories → `huqian2016/cv`
    - Permissions → Repository permissions
      - **Actions: Read and write**（生成、删除必需）
-     - **Contents: Read and write**（仅「上传首帧图片」需要；不传本地图片可不加）
+     - **Contents: Read and write**（可选：本地图片上传首帧时用于把图提交进仓库）
 
-   改完权限后需要重新生成令牌并粘贴到页面。
+   没有 Contents 权限时，页面会自动降级为**把首帧内嵌在请求里**（最长边压到 512 px），
+   仍可正常生成，只是首帧画质略低。
 
 3. 打开 <https://huqian2016.github.io/cv/minimax-studio/>，在「发布设置」里粘贴 PAT（Owner/Repository 已预填
    `huqian2016` / `cv`），然后填参数提交。

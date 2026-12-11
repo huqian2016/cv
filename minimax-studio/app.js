@@ -15,7 +15,7 @@ const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
 /* Deployed under huqian2016/cv → minimax-studio/ (Pages publishes from the repo root). */
 const SITE_DIR = 'minimax-studio';
 /* Bump BUILD together with the ?v= query in index.html after changing app.js/style.css. */
-const BUILD = '2026-12-10a';
+const BUILD = '2026-12-11a';
 const LANG_KEY = 'bs.lang';
 const LANGS = ['ja', 'en', 'zh'];
 let LANG = 'ja';
@@ -259,7 +259,26 @@ async function prepareFirstFrame(file) {
     width: canvas.width,
     height: canvas.height,
     name: file.name || 'first-frame.jpg',
+    file,
   };
+}
+
+/* Fallback for tokens without Contents: write - squeeze the frame into the dispatch payload. */
+const INLINE_BUDGET = 38000; // base64 characters, keeps the whole dispatch body well under the limit
+const INLINE_STEPS = [[512, 0.72], [448, 0.7], [384, 0.7], [320, 0.62], [288, 0.6]];
+
+async function inlineFirstFrame(upload) {
+  const img = await loadImage(upload.preview);
+  for (const [edge, quality] of INLINE_STEPS) {
+    const scale = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL('image/jpeg', quality);
+    if (url.length <= INLINE_BUDGET) return url;
+  }
+  throw new Error(t('msg.firstFrameTooBig'));
 }
 
 async function uploadFirstFrame(cfg, upload) {
@@ -277,7 +296,11 @@ async function uploadFirstFrame(cfg, upload) {
       },
     });
   } catch (error) {
-    if (/GitHub API 40[13]/.test(error.message)) throw new Error(t('msg.uploadNeedsContents'));
+    if (/GitHub API 40[13]/.test(error.message)) {
+      const denied = new Error(t('msg.uploadNeedsContents'));
+      denied.needsContents = true;
+      throw denied;
+    }
     throw error;
   }
   return path; // repo-relative; the workflow reads it from the checkout
@@ -548,7 +571,7 @@ function collectFirstFrameInputs(requestId, firstFrame) {
   };
 }
 
-async function watch(cfg, startedAt, requestId, workflow = cfg.workflow) {
+async function watch(cfg, startedAt, requestId, workflow = cfg.workflow, inlineFrame = false) {
   const deadline = Date.now() + MAX_WAIT;
   let run = null;
 
@@ -581,7 +604,8 @@ async function watch(cfg, startedAt, requestId, workflow = cfg.workflow) {
         `<p>${escapeHtml(t('msg.generated', {
           model: item.model, w: item.width, h: item.height, elapsed: elapsedText(startedAt),
         }))}</p>` +
-          `<p><a href="media/${escapeHtml(item.file)}" target="_blank" rel="noreferrer">${escapeHtml(t('msg.openWork'))}</a></p>`,
+          `<p><a href="media/${escapeHtml(item.file)}" target="_blank" rel="noreferrer">${escapeHtml(t('msg.openWork'))}</a></p>` +
+          (inlineFrame ? `<p class="muted">${escapeHtml(t('msg.inlineHint'))}</p>` : ''),
         'ok',
       );
       await refreshGallery(requestId);
@@ -634,13 +658,22 @@ async function onSubmit(event) {
 
   try {
     let firstFrame = firstFrameUrl;
+    let inlineUsed = false;
     if (useUpload) {
       setStatus(`<p>${escapeHtml(t('msg.uploadingFirstFrame'))}</p>`, 'busy');
-      firstFrame = await uploadFirstFrame(cfg, pendingFirstFrame);
+      try {
+        firstFrame = await uploadFirstFrame(cfg, pendingFirstFrame);
+      } catch (error) {
+        if (!error.needsContents) throw error;
+        // No Contents permission on the token: ship the frame inside the dispatch instead.
+        firstFrame = await inlineFirstFrame(pendingFirstFrame);
+        inlineUsed = true;
+        setStatus(`<p>${escapeHtml(t('msg.firstFrameInline'))}</p>`, 'busy');
+      }
     }
     const inputs = useFirstFrame ? collectFirstFrameInputs(requestId, firstFrame) : collectInputs(requestId);
     await dispatchWorkflow(cfg, inputs, workflow);
-    await watch(cfg, startedAt, requestId, workflow);
+    await watch(cfg, startedAt, requestId, workflow, inlineUsed);
   } catch (error) {
     setStatus(`<p>${escapeHtml(t('msg.submitFailed', { error: error.message }))}</p>`, 'err');
   } finally {

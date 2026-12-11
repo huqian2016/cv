@@ -141,6 +141,18 @@ def resolve_first_frame(api_key: str, first_frame: str) -> str:
     if first_frame.startswith("mm_file://"):
         return first_frame
 
+    if first_frame.startswith("data:image/"):
+        # Inline fallback used when the page has no Contents permission on the token.
+        header, _, encoded = first_frame.partition(",")
+        mime = header[len("data:"):].split(";")[0] or "image/jpeg"
+        name = "first_frame." + (mime.split("/")[-1] or "jpg")
+        data = base64.b64decode(encoded, validate=False)
+        if len(data) > 30 * 1024 * 1024:
+            raise GenerationError("first frame exceeds the 30 MB limit")
+        file_id = upload_media(api_key, data, name, "video_generation_input")
+        print(f"uploaded inline first frame as mm_file://{file_id}", flush=True)
+        return f"mm_file://{file_id}"
+
     if first_frame.lower().startswith(("http://", "https://")):
         name = Path(urllib.parse.urlparse(first_frame).path).name or "first_frame.png"
         data = download(first_frame)
@@ -249,10 +261,11 @@ def generate_video(api_key: str, prompt: str, model: str, resolution: str, ratio
         raise GenerationError("duration must be between 4 and 15 seconds")
     if resolution == "2K" and model not in ("MiniMax-H3", "MiniMax-H3-MG"):
         raise GenerationError(f"{model} does not support 2K; use MiniMax-H3 or pick 768P")
-    if first_frame and not first_frame.lower().startswith(("http://", "https://", "mm_file://")):
+    if first_frame and not first_frame.lower().startswith(("http://", "https://", "mm_file://", "data:image/")):
         # a repo-relative path from the page's upload, validated in resolve_first_frame
         if Path(first_frame).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".heic", ".heif"}:
-            raise GenerationError("first_frame must be an http(s) URL, mm_file://{file_id} or an image path")
+            raise GenerationError("first_frame must be an http(s) URL, mm_file://{file_id}, "
+                                  "data:image/... base64 or an image path")
 
     content = [{"type": "text", "text": prompt}]
     if first_frame:
