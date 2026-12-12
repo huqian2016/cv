@@ -15,7 +15,7 @@ const RATIOS = ['16:9', '4:3', '1:1', '9:16', '3:4', '21:9'];
 /* Deployed under huqian2016/cv → minimax-studio/ (Pages publishes from the repo root). */
 const SITE_DIR = 'minimax-studio';
 /* Bump BUILD together with the ?v= query in index.html after changing app.js/style.css. */
-const BUILD = '2026-12-11a';
+const BUILD = '2026-12-12a';
 const LANG_KEY = 'bs.lang';
 const LANGS = ['ja', 'en', 'zh'];
 let LANG = 'ja';
@@ -307,7 +307,7 @@ async function uploadFirstFrame(cfg, upload) {
 }
 
 function showFirstFramePreview(upload) {
-  const box = $('firstFramePreview');
+  const box = $('sourcePreview');
   if (!upload) {
     box.hidden = true;
     box.innerHTML = '';
@@ -356,6 +356,17 @@ async function fetchManifest(cfg) {
 }
 
 /* ------------------------------------------------------------------ gallery */
+
+function applySource(_button, cfg, item, kind) {
+  document.querySelector(`input[name="kind"][value="${kind}"]`).checked = true;
+  if (kind === 'image') $('imageModel').value = 'MiniMax-H3-Image';
+  syncKindUi();
+  $('sourceImage').value = rawMediaUrl(cfg, item.file);
+  pendingFirstFrame = null;
+  showFirstFramePreview(null);
+  updateVideoHint();
+  $('sourceImage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 
 function buildItem(cfg, item, fresh) {
   const card = document.createElement('article');
@@ -451,16 +462,21 @@ function buildItem(cfg, item, fresh) {
     useFirst.textContent = t('item.useAsFirstFrame');
     useFirst.title = t('item.useAsFirstFrameTitle');
     useFirst.addEventListener('click', () => {
-      document.querySelector('input[name="kind"][value="video"]').checked = true;
-      syncKindUi();
-      $('firstFrame').value = rawMediaUrl(cfg, item.file);
-      pendingFirstFrame = null;
-      showFirstFramePreview(null);
-      updateVideoHint();
-      $('firstFrame').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      applySource(useFirst, cfg, item, 'video');
       setStatus(`<p>${escapeHtml(t('msg.firstFrameSet', { file: item.file }))}</p>`);
     });
     links.append(useFirst);
+
+    const useSource = document.createElement('button');
+    useSource.type = 'button';
+    useSource.className = 'link-use';
+    useSource.textContent = t('item.useAsSource');
+    useSource.title = t('item.useAsSourceTitle');
+    useSource.addEventListener('click', () => {
+      applySource(useSource, cfg, item, 'image');
+      setStatus(`<p>${escapeHtml(t('msg.sourceSet', { file: item.file }))}</p>`);
+    });
+    links.append(useSource);
   }
 
   links.append(remove);
@@ -557,6 +573,38 @@ function collectInputs(requestId) {
   };
 }
 
+function collectInputs(requestId, sourceImage = '') {
+  const [width, height] = targetSize();
+  const kind = currentKind();
+  const base = {
+    kind,
+    prompt: $('prompt').value.trim(),
+    target_size: `${width}x${height}`,
+    image_model: $('imageModel').value,
+    video_model: $('videoModel').value,
+    video_resolution: $('videoResolution').value,
+    video_ratio: $('videoRatio').value,
+    video_duration: String(Number($('videoDuration').value) || 6),
+    video_audio: $('videoAudio').value,
+    request_id: requestId,
+  };
+  if (sourceImage) base.first_frame = sourceImage;
+  return base;
+}
+
+/* Image editing only needs the source image, so it skips the video-only inputs. */
+function collectImageEditInputs(requestId, sourceImage) {
+  const [width, height] = targetSize();
+  return {
+    kind: 'image',
+    prompt: $('prompt').value.trim(),
+    target_size: `${width}x${height}`,
+    image_model: $('imageModel').value,
+    first_frame: sourceImage,
+    request_id: requestId,
+  };
+}
+
 function collectFirstFrameInputs(requestId, firstFrame) {
   const [width, height] = targetSize();
   return {
@@ -642,13 +690,18 @@ async function onSubmit(event) {
   const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const startedAt = Date.now();
 
-  const firstFrameUrl = ($('firstFrame').value || '').trim();
-  const useUpload = currentKind() === 'video' && Boolean(pendingFirstFrame);
-  const useFirstFrame = currentKind() === 'video' && (useUpload || firstFrameUrl.length > 0);
-  if (useFirstFrame && !useUpload && !/^(https?:\/\/|mm_file:\/\/)/i.test(firstFrameUrl)) {
+  const kind = currentKind();
+  const sourceUrl = ($('sourceImage').value || '').trim();
+  const useUpload = Boolean(pendingFirstFrame);
+  const useSource = useUpload || sourceUrl.length > 0;
+  if (useSource && !useUpload && !/^(https?:\/\/|mm_file:\/\/|data:image\/)/i.test(sourceUrl)) {
     return setStatus(`<p>${escapeHtml(t('msg.badFirstFrame'))}</p>`, 'err');
   }
-  const workflow = useFirstFrame ? DEFAULTS.i2vWorkflow : cfg.workflow;
+  if (useSource && kind === 'image' && $('imageModel').value === 'image-01') {
+    return setStatus(`<p>${escapeHtml(t('msg.sourceNeedsH3'))}</p>`, 'err');
+  }
+  // Image editing runs on the same workflow; only video-from-image has its own entry point.
+  const workflow = useSource && kind === 'video' ? DEFAULTS.i2vWorkflow : cfg.workflow;
 
   saveSettings();
   polling = true;
@@ -657,7 +710,7 @@ async function onSubmit(event) {
   setStatus(`<p>${escapeHtml(t('msg.submitting'))}</p>`, 'busy');
 
   try {
-    let firstFrame = firstFrameUrl;
+    let firstFrame = sourceUrl;
     let inlineUsed = false;
     if (useUpload) {
       setStatus(`<p>${escapeHtml(t('msg.uploadingFirstFrame'))}</p>`, 'busy');
@@ -671,7 +724,10 @@ async function onSubmit(event) {
         setStatus(`<p>${escapeHtml(t('msg.firstFrameInline'))}</p>`, 'busy');
       }
     }
-    const inputs = useFirstFrame ? collectFirstFrameInputs(requestId, firstFrame) : collectInputs(requestId);
+    let inputs;
+    if (kind === 'video' && useSource) inputs = collectFirstFrameInputs(requestId, firstFrame);
+    else if (kind === 'image' && useSource) inputs = collectImageEditInputs(requestId, firstFrame);
+    else inputs = collectInputs(requestId);
     await dispatchWorkflow(cfg, inputs, workflow);
     await watch(cfg, startedAt, requestId, workflow, inlineUsed);
   } catch (error) {
@@ -709,7 +765,7 @@ function updateVideoConstraints() {
 
 function updateVideoHint() {
   const [width, height] = targetSize();
-  const firstFrame = ($('firstFrame')?.value || '').trim();
+  const firstFrame = ($('sourceImage')?.value || '').trim();
   const hasFirstFrame = Boolean(firstFrame) || Boolean(pendingFirstFrame);
   $('videoHint').textContent = hasFirstFrame
     ? t('form.videoHintI2v', { res: $('videoResolution').value, w: width, h: height })
@@ -729,6 +785,13 @@ function syncKindUi() {
   const limit = kind === 'image' && $('imageModel').value === 'image-01' ? 1500 : 7000;
   $('prompt').maxLength = limit;
   $('promptHint').textContent = t('form.prompt.hint', { limit });
+  $('sourceLabel').textContent = kind === 'image' ? t('form.source.image') : t('form.source.video');
+  $('sourceHint').textContent = kind === 'image'
+    ? t('form.source.hint.image')
+    : t('form.source.hint.video');
+  $('sourceImage').placeholder = kind === 'image'
+    ? t('form.source.ph.image')
+    : t('form.firstFrame.ph');
 }
 
 function init() {
@@ -756,19 +819,19 @@ function init() {
   });
   $('videoResolution').addEventListener('change', updateVideoHint);
   $('videoRatio').addEventListener('change', updateVideoHint);
-  $('firstFrame').addEventListener('input', () => {
-    if ($('firstFrame').value.trim()) {
+  $('sourceImage').addEventListener('input', () => {
+    if ($('sourceImage').value.trim()) {
       pendingFirstFrame = null;
       showFirstFramePreview(null);
     }
     updateVideoHint();
   });
-  $('firstFrameFile').addEventListener('change', async (event) => {
+  $('sourceFile').addEventListener('change', async (event) => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     try {
       pendingFirstFrame = await prepareFirstFrame(file);
-      $('firstFrame').value = '';
+      $('sourceImage').value = '';
       showFirstFramePreview(pendingFirstFrame);
       setStatus(`<p>${escapeHtml(t('msg.firstFrameReady', { name: pendingFirstFrame.name }))}</p>`, 'ok');
     } catch (error) {
@@ -778,10 +841,10 @@ function init() {
     }
     updateVideoHint();
   });
-  $('clearFirstFrame').addEventListener('click', () => {
+  $('clearSource').addEventListener('click', () => {
     pendingFirstFrame = null;
-    $('firstFrame').value = '';
-    $('firstFrameFile').value = '';
+    $('sourceImage').value = '';
+    $('sourceFile').value = '';
     showFirstFramePreview(null);
     updateVideoHint();
   });

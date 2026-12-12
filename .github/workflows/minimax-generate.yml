@@ -21,6 +21,10 @@ on:
         type: string
         default: "1920x1080"
         required: true
+      first_frame:
+        description: "Optional source image for editing: public URL, mm_file:// id or repo-relative path"
+        type: string
+        default: ""
       image_model:
         description: "Image model"
         type: choice
@@ -93,6 +97,7 @@ jobs:
           KIND: ${{ inputs.kind }}
           PROMPT: ${{ inputs.prompt }}
           TARGET_SIZE: ${{ inputs.target_size }}
+          FIRST_FRAME: ${{ inputs.first_frame }}
           IMAGE_MODEL: ${{ inputs.image_model }}
           VIDEO_MODEL: ${{ inputs.video_model }}
           VIDEO_RESOLUTION: ${{ inputs.video_resolution }}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="胡騫 (Hu Qian)">
   <title>MiniMax 生成スタジオ</title>
-  <link rel="stylesheet" href="style.css?v=2026-12-11a">
+  <link rel="stylesheet" href="style.css?v=2026-12-12a">
 </head>
 <body>
   <header class="site-head">
@@ -126,18 +126,19 @@
             </label>
             <div></div>
           </div>
-          <label class="field">
-            <span data-i18n="form.firstFrame">最初のフレーム（任意）</span>
-            <input id="firstFrame" type="url" data-i18n-ph="form.firstFrame.ph" placeholder="https://…/image.png" autocomplete="off">
-            <div class="upload-row">
-              <input id="firstFrameFile" type="file" accept="image/png,image/jpeg,image/webp">
-              <button id="clearFirstFrame" class="ghost" type="button" data-i18n="form.firstFrame.clear">クリア</button>
-            </div>
-            <div id="firstFramePreview" class="ff-preview" hidden></div>
-            <small data-i18n="form.firstFrame.hint">指定すると「画像から動画」で生成し、構図を固定できます。URL を貼るか画像をアップロードしてください（アップロードはリポジトリにコミットされ、ワークフローが MiniMax に転送します）。</small>
-          </label>
           <p class="hint" id="videoHint">768P / 16:9 で生成し、1920×1080 にクロップします。</p>
         </div>
+
+        <label class="field" id="sourceField">
+          <span id="sourceLabel" data-i18n="form.source.video">最初のフレーム（任意）</span>
+          <input id="sourceImage" type="url" data-i18n-ph="form.firstFrame.ph" placeholder="https://…/image.png" autocomplete="off">
+          <div class="upload-row">
+            <input id="sourceFile" type="file" accept="image/png,image/jpeg,image/webp">
+            <button id="clearSource" class="ghost" type="button" data-i18n="form.firstFrame.clear">クリア</button>
+          </div>
+          <div id="sourcePreview" class="ff-preview" hidden></div>
+          <small id="sourceHint" data-i18n="form.source.hint.video">指定すると「画像から動画」で生成し、構図を固定できます。</small>
+        </label>
 
         <button id="submitBtn" type="submit" class="primary" data-i18n="form.submit">生成する</button>
       </form>
@@ -184,11 +185,11 @@
 
   <footer class="wrap foot">
     <p data-i18n="footer.note">フロントエンドは送信と表示のみを担当します。API キーは GitHub の Secrets（MINIMAX_API_KEY）に保存され、Actions が MiniMax を呼び出します。</p>
-    <p class="muted" data-i18n="footer.version">ページ版 2026-12-11a（表示が古い場合は Ctrl+Shift+R で強制再読み込み）</p>
+    <p class="muted" data-i18n="footer.version">ページ版 2026-12-12a（表示が古い場合は Ctrl+Shift+R で強制再読み込み）</p>
     <p class="muted" data-i18n="footer.author">作者：胡騫</p>
   </footer>
 
-  <script src="i18n.js?v=2026-12-11a"></script>
-  <script src="app.js?v=2026-12-11a"></script>
+  <script src="i18n.js?v=2026-12-12a"></script>
+  <script src="app.js?v=2026-12-12a"></script>
 </body>
 </html>

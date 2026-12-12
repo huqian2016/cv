@@ -210,11 +210,35 @@ def image_request_size(model: str, target_w: int, target_h: int) -> tuple[int, i
     raise GenerationError(f"unsupported image model {model!r}")
 
 
-def generate_image(api_key: str, prompt: str, model: str, target_w: int, target_h: int) -> tuple[bytes, dict]:
+def generate_image(api_key: str, prompt: str, model: str, target_w: int, target_h: int,
+                   source_image: str = "") -> tuple[bytes, dict]:
     if model == "image-01" and len(prompt) > 1500:
         raise GenerationError("image-01 accepts at most 1500 characters of prompt")
+    if source_image and model == "image-01":
+        raise GenerationError("image-01 cannot take a source image; use MiniMax-H3-Image for image editing")
 
     width, height = image_request_size(model, target_w, target_h)
+
+    if source_image:
+        # Reference image editing: MiniMax fetches mm_file:// / http(s) / data: URLs itself.
+        payload = {
+            "model": model,
+            "prompt": prompt,
+            "images": [{"image_url": source_image}],
+            "size": f"{width}x{height}",
+            "response_format": "b64_json",
+            "output_format": "png",
+        }
+        result = api_json(f"{BASE_URL}/v1/images/edits", api_key, payload, IMAGE_TIMEOUT)
+        item = (result.get("data") or [{}])[0]
+        if "error" in item:
+            raise GenerationError(f"image edit error {item['error'].get('code')}: {item['error'].get('message')}")
+        if item.get("b64_json"):
+            return base64.b64decode(item["b64_json"]), {"requested_size": f"{width}x{height}", "edited": True}
+        if item.get("url"):
+            return download(item["url"]), {"requested_size": f"{width}x{height}", "edited": True}
+        raise GenerationError(f"no image in edit response: {result}")
+
     if model == "image-01":
         payload = {
             "model": model,
@@ -385,11 +409,19 @@ def main() -> None:
 
     if kind == "image":
         model = env("IMAGE_MODEL", "MiniMax-H3-Image")
-        raw, extra = generate_image(api_key, prompt, model, target_w, target_h)
+        source_image = resolve_first_frame(api_key, env("FIRST_FRAME"))
+        raw, extra = generate_image(api_key, prompt, model, target_w, target_h, source_image)
         image = fit_image(raw, target_w, target_h)
         filename = f"image-{stamp}-{token}.png"
         image.save(OUTPUT_DIR / filename, format="PNG", optimize=True)
-        item.update({"model": model, **extra, "file": filename})
+        item.update(
+            {
+                "model": model,
+                "file": filename,
+                **({"source_image": source_image} if source_image else {}),
+                **extra,
+            }
+        )
     elif kind == "video":
         # Fail before calling MiniMax: a missing encoder used to waste a full paid generation.
         ffmpeg_exe = ffmpeg_path()
