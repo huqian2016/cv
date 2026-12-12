@@ -1,0 +1,13 @@
+{
+  "id": "72d1186e-0b07-41bf-8c93-63220218a176",
+  "kind": "image",
+  "prompt": "背景换成公园",
+  "width": 1920,
+  "height": 1080,
+  "created_at": "2026-12-12T01:10:05+00:00",
+  "model": "MiniMax-H3-Image",
+  "file": "image-20261212-011005-72d1186e.png",
+  "source_image": "mm_file://473026350596643",
+  "requested_size": "1920x1080",
+  "edited": true
+}
