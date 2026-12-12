@@ -66,6 +66,13 @@ Pages 已从 `main` 根目录发布，`minimax-studio/` 会随仓库自动上线
 - 视频模型：`MiniMax-H3` / `MiniMax-H3-Highspeed` / `MiniMax-H3-Lite`，分辨率 `480P/768P/2K`，
   画幅 `16:9/4:3/1:1/9:16/3:4/21:9`，时长 4–15 s，可关音轨
 - 提交后实时显示 Actions 状态与日志链接，完成后作品出现在画廊
+- **图像编辑（原图）**：图片模式下新增「原图（可选·图像编辑）」，和视频首帧一样支持三种来源
+  1. **上传本地图片**：浏览器压缩后经 Contents API 写入 `minimax-studio/media/uploads/`
+  2. **粘贴公开图片 URL**：由 runner 下载后上传给 MiniMax
+  3. **画廊图片卡片的「用作原图」**：自动切到图片模式并填入该图 URL
+
+  填了原图就会走 `POST /v1/images/edits`（仅 `MiniMax-H3-Image` 支持；`image-01` 会提示并阻止提交）
+
 - **图生视频（首帧）**：视频表单里的「首帧图片」支持三种来源
   1. **上传本地图片**（推荐）：选文件后浏览器会压到最长边 1600 px 的 JPEG，提交时经 GitHub Contents API
      写入 `minimax-studio/media/uploads/`，工作流 checkout 后由脚本读取并转成 `mm_file://` 给 MiniMax
